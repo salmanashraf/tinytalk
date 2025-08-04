@@ -1,7 +1,7 @@
 plugins {
   id("echopersona.android.library")
   id("echopersona.android.hilt")
-  id("echopersona.spotless")
+
 }
 
 android {
@@ -10,7 +10,7 @@ android {
 
 dependencies {
   api(projects.core.network)
-  api(libs.firebase.vertext.ai)
-  api(libs.firebase.database.ktx)
-  api(libs.firebase.auth.ktx)
+  api(platform(libs.firebase.bom))
+  api(libs.firebase.database)
+  api(libs.firebase.auth)
 }

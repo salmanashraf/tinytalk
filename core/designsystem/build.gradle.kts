@@ -1,7 +1,7 @@
 plugins {
   id("echopersona.android.library")
   id("echopersona.android.library.compose")
-  id("echopersona.spotless")
+
 }
 
 android {

@@ -2,7 +2,7 @@ plugins {
   id("echopersona.android.library")
   id("kotlin-parcelize")
   id(libs.plugins.kotlin.serialization.get().pluginId)
-  id("echopersona.spotless")
+
 }
 
 android {

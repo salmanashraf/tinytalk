@@ -2,7 +2,6 @@ plugins {
     id("echopersona.android.application")
     id("echopersona.android.application.compose")
     id("echopersona.android.hilt")
-    id("echopersona.spotless")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
 }

@@ -18,7 +18,7 @@ plugins {
   id("echopersona.android.library.compose")
   id("echopersona.android.hilt")
   id(libs.plugins.kotlin.serialization.get().pluginId)
-  id("echopersona.spotless")
+
 }
 
 android {

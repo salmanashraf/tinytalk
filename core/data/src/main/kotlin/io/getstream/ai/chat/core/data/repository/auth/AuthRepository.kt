@@ -1,7 +1,8 @@
 package io.getstream.ai.chat.core.data.repository.auth
 
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+
 
 object AuthManager {
     fun signInIfNeeded(onComplete: (String?) -> Unit) {

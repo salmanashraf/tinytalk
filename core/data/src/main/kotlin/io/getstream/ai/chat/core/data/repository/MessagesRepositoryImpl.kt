@@ -6,7 +6,6 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
-import com.google.firebase.database.ktx.getValue
 import io.getstream.ai.chat.core.data.local.getCurrentUserId
 import io.getstream.ai.chat.core.model.Message
 import kotlinx.coroutines.channels.awaitClose
@@ -78,5 +77,19 @@ class MessagesRepositoryImpl @Inject constructor(
       Log.e("MessagesRepository", "Error adding message", e)
     }
   }
+
+  override suspend fun hasPreviousMessages(channelId: String): Boolean {
+    val userId = getCurrentUserId()
+    val snapshot = databaseReference
+      .child("messages")
+      .child(userId)
+      .child(channelId)
+      .limitToFirst(1)
+      .get()
+      .await()
+
+    return snapshot.exists()
+  }
+
 }
 

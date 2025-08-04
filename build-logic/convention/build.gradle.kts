@@ -13,7 +13,6 @@ dependencies {
   compileOnly(libs.android.gradlePlugin)
   compileOnly(libs.kotlin.gradlePlugin)
   compileOnly(libs.compose.compiler.gradlePlugin)
-  compileOnly(libs.spotless.gradlePlugin)
 }
 
 gradlePlugin {
@@ -41,10 +40,6 @@ gradlePlugin {
     register("androidHilt") {
       id = "echopersona.android.hilt"
       implementationClass = "AndroidHiltConventionPlugin"
-    }
-    register("spotless") {
-      id = "echopersona.spotless"
-      implementationClass = "SpotlessConventionPlugin"
     }
   }
 }

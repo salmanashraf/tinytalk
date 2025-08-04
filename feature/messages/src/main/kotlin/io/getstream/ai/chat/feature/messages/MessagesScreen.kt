@@ -37,6 +37,7 @@ import io.getstream.ai.chat.core.designsystem.theme.AIChatTheme
 import io.getstream.ai.chat.core.model.Channel
 import io.getstream.ai.chat.core.model.Message
 import io.getstream.ai.chat.core.navigation.AppComposeNavigator
+import kotlinx.coroutines.launch
 import java.util.UUID
 
     @Composable
@@ -56,10 +57,11 @@ import java.util.UUID
         var generatedMessage by remember { mutableStateOf("") }
         val (text, onTextChanged) = remember { mutableStateOf("") }
         val showLoginPrompt by messagesViewModel.showLoginPrompt.collectAsState()
-		val isLoading by messagesViewModel.isLoading.collectAsStateWithLifecycle()
+        val isLoading by messagesViewModel.isLoading.collectAsStateWithLifecycle()
 		val isHistoryLoading by messagesViewModel.isHistoryLoading.collectAsStateWithLifecycle()
 		val showAnyLoader = isLoading || isHistoryLoading
         var showLoginDialog by remember { mutableStateOf(false) }
+        val coroutineScope = rememberCoroutineScope()
 
 
         LaunchedEffect(latestResponse) {
@@ -95,9 +97,11 @@ import java.util.UUID
             MessageInput(
                 text = text,
                 onTextChanged = onTextChanged,
-                onSendMessage = {
-                    messagesViewModel.sendUserMessage(text)
-                    onTextChanged("") // clear text field
+                onSendMessage = { message ->
+                    coroutineScope.launch {
+                        messagesViewModel.sendUserMessage(message)
+                    }
+                    onTextChanged("")
                 },
             )
 
@@ -207,60 +211,6 @@ import java.util.UUID
 		}
     }
 
-    @Composable
-    private fun BotMessageItem(message: Message) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Row {
-                Image(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .size(42.dp),
-                    painter = painterResource(io.getstream.ai.chat.core.designsystem.R.drawable.ic_gemini),
-                    contentDescription = null,
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                MarkdownText(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = AIChatTheme.colors.primary,
-                            shape = RoundedCornerShape(12.dp).copy(bottomStart = CornerSize(0.dp)),
-                        )
-                        .padding(12.dp),
-                    markdown = message.message,
-                    style = TextStyle(color = Color.White),
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun UserMessageItem(message: Message) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Text(
-                modifier = Modifier
-                    .background(
-                        color = AIChatTheme.colors.tertiary,
-                        shape = RoundedCornerShape(12.dp).copy(bottomEnd = CornerSize(0.dp)),
-                    )
-                    .padding(12.dp),
-                text = message.message,
-                color = Color.White,
-            )
-        }
-    }
 
 @Composable
 private fun MessageInput(

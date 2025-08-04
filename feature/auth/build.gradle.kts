@@ -3,7 +3,7 @@ plugins {
 	id("echopersona.android.library.compose")
 	id("echopersona.android.feature")
 	id("echopersona.android.hilt")
-	id("echopersona.spotless")
+
 }
 
 android {
@@ -12,6 +12,7 @@ android {
 
 dependencies {
 	implementation(libs.balloon.compose)
+	implementation(platform(libs.firebase.bom))
 	api(libs.play.services.auth)
-	api(libs.firebase.auth.ktx)
+	api(libs.firebase.auth)
 }

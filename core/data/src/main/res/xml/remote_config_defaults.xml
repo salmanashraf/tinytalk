@@ -1,0 +1,14 @@
+<defaultsMap>
+    <entry>
+        <key>ai_chat_api_key</key>
+        <value>your_default_key_or_empty</value>
+    </entry>
+    <entry>
+        <key>max_free_messages</key>
+        <value>5</value>
+    </entry>
+    <entry>
+        <key>enable_ads</key>
+        <value>false</value>
+    </entry>
+</defaultsMap>

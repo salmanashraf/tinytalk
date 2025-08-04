@@ -1,0 +1,106 @@
+{
+  "project_info": {
+    "project_number": "835743442188",
+    "firebase_url": "https://stocksignal-a3533-default-rtdb.firebaseio.com",
+    "project_id": "stocksignal-a3533",
+    "storage_bucket": "stocksignal-a3533.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:835743442188:android:4ec7ae1f338286b4865529",
+        "android_client_info": {
+          "package_name": "com.easytether.stocksignals"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4PNePGQocHS5EuFE3KgtwQR_ZHl0VmSA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:835743442188:android:489447d7cd90aa24865529",
+        "android_client_info": {
+          "package_name": "com.echopersona.chat"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "835743442188-il404nukitt8iumplb2a0qkfh2s519l4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.echopersona.chat",
+            "certificate_hash": "293a67a2332836f90cd8becf84976f7344a8fcbb"
+          }
+        },
+        {
+          "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4PNePGQocHS5EuFE3KgtwQR_ZHl0VmSA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:835743442188:android:6517fa4e05266b1f865529",
+        "android_client_info": {
+          "package_name": "io.getstream.ai.chat.android"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4PNePGQocHS5EuFE3KgtwQR_ZHl0VmSA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

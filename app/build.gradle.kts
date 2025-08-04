@@ -1,0 +1,93 @@
+plugins {
+    id("echopersona.android.application")
+    id("echopersona.android.application.compose")
+    id("echopersona.android.hilt")
+    id("echopersona.spotless")
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
+}
+
+android {
+    namespace = "com.echopersona.chat"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.echopersona.chat"
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+    kotlinOptions {
+        jvmTarget = "11"
+    }
+}
+
+
+dependencies {
+    // Cores
+    implementation(projects.core.designsystem)
+    implementation(projects.core.navigation)
+
+    // Features
+    implementation(projects.feature.channels)
+    implementation(projects.feature.messages)
+    implementation(projects.feature.persona)
+    implementation(projects.feature.auth)
+
+    // Compose
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.foundation.layout)
+    implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.lifecycle.viewModelCompose)
+    implementation(libs.androidx.compose.material)
+    implementation(libs.androidx.compose.material.iconsExtended)
+
+    // Compose Image Loading
+    implementation(libs.landscapist.glide)
+    implementation(libs.landscapist.animation)
+    implementation(libs.landscapist.placeholder)
+
+    // Coroutines
+    implementation(libs.kotlinx.coroutines.android)
+
+    // Network
+    implementation(libs.sandwich)
+    implementation(libs.okhttp.logging)
+
+    // Serialization
+    implementation(libs.kotlinx.serialization.json)
+
+    // Logger
+    implementation(libs.stream.log)
+
+    // Baseline Profiles
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
+    implementation(libs.play.services.auth)
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.gms.googleServices.get().pluginId)
+}

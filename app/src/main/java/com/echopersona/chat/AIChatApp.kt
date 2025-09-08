@@ -2,9 +2,9 @@ package com.echopersona.chat
 
 import android.app.Application
 import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.remoteconfig.FirebaseRemoteConfig
-import com.google.firebase.remoteconfig.remoteConfigSettings
 import dagger.hilt.android.HiltAndroidApp
 import io.getstream.log.AndroidStreamLogger
 import io.getstream.log.StreamLog
@@ -12,45 +12,81 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-
+import com.sa.chat.core.data.firebase.RemoteConfigManager
+import androidx.lifecycle.ProcessLifecycleOwner
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
+import coil3.request.CachePolicy
+import coil3.request.crossfade
+import coil3.util.DebugLogger
 
 @HiltAndroidApp
 class AIChatApp : Application() {
 
 	private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val rcManager by lazy { RemoteConfigManager(this) }
 
 	override fun onCreate() {
 		super.onCreate()
 
 		StreamLog.install(AndroidStreamLogger())
+		newImageLoader()
+		// Observe foreground/background
+		ProcessLifecycleOwner.get().lifecycle.addObserver(
+			object : DefaultLifecycleObserver {
+				override fun onStart(owner: LifecycleOwner) {
+					rcManager.startRealtimeUpdates()
+				}
+				override fun onStop(owner: LifecycleOwner) {
+					rcManager.stopRealtimeUpdates()
+				}
+			}
+		)
 
-		val remoteConfig = FirebaseRemoteConfig.getInstance()
 
-		val configSettings = remoteConfigSettings {
-			minimumFetchIntervalInSeconds = 3600
-		}
-		remoteConfig.setConfigSettingsAsync(configSettings)
-		remoteConfig.setDefaultsAsync(io.getstream.ai.chat.core.data.R.xml.remote_config_defaults)
-
-		//  Safe scoped launch
+		// 🔹 One non-blocking fetch on app start
 		appScope.launch {
-			remoteConfig.fetchAndActivate()
+			rcManager.fetchAndActivate()
 		}
 
-		// ✅ Ensure anonymous user is signed in for stable UID
+		// ✅ Keep your anonymous sign-in logic (good for stable UID / targeting)
 		val auth = FirebaseAuth.getInstance()
 		if (auth.currentUser == null) {
 			auth.signInAnonymously()
 				.addOnCompleteListener { task ->
 					if (task.isSuccessful) {
-						val user = task.result?.user
-						Log.d("AIChatApp", "✅ Anonymous sign-in: ${user?.uid}")
+						Log.d("AIChatApp", "✅ Anonymous sign-in: ${task.result?.user?.uid}")
 					} else {
 						Log.e("AIChatApp", "❌ Anonymous sign-in failed", task.exception)
 					}
 				}
 		} else {
 			Log.d("AIChatApp", "👤 User already signed in: ${auth.currentUser?.uid}")
+		}
+	}
+
+	fun newImageLoader() {
+		SingletonImageLoader.setSafe { context ->
+			ImageLoader.Builder(context)
+				.crossfade(true)
+				.diskCachePolicy(CachePolicy.ENABLED)
+				.memoryCachePolicy(CachePolicy.ENABLED)
+				.diskCache {
+					DiskCache.Builder()
+						.directory(cacheDir.resolve("echo_persona_ai_coil_cache"))
+						.maxSizeBytes(512L * 1024 * 1024) // 512MB
+						.build()
+				}
+				.memoryCache {
+					MemoryCache.Builder()
+						.maxSizePercent(context, 0.25)
+						.build()
+				}
+				.logger(DebugLogger()) // optional
+				.build()
 		}
 	}
 }

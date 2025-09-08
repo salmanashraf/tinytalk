@@ -43,6 +43,7 @@ dependencies {
     // Cores
     implementation(projects.core.designsystem)
     implementation(projects.core.navigation)
+    implementation(projects.core.data)
 
     // Features
     implementation(projects.feature.channels)
@@ -85,6 +86,10 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
     implementation(libs.play.services.auth)
+
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.runtimeKtx)
+
 }
 
 if (file("google-services.json").exists()) {

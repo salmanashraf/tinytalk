@@ -44,6 +44,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "835743442188-epfp9p1399jevcvucm29suc3rb0vnj29.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.echopersona.chat",
+            "certificate_hash": "9726071d2c342ae45b007fbe246167bed7c39ba1"
+          }
+        },
+        {
           "client_id": "835743442188-il404nukitt8iumplb2a0qkfh2s519l4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

@@ -1,7 +1,6 @@
 package com.echopersona.chat
 
 import android.os.Bundle
-import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,10 +13,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.navigation.compose.rememberNavController
 import com.echopersona.chat.navigation.AIChatNavHost
 import dagger.hilt.android.AndroidEntryPoint
-import io.getstream.ai.chat.core.designsystem.theme.AIChatTheme
-import io.getstream.ai.chat.core.navigation.AppComposeNavigator
-import io.getstream.ai.chat.core.navigation.HandleNavigation
-import io.getstream.ai.chat.core.navigation.LocalComposeNavigator
+import com.sa.network.chat.core.designsystem.theme.AIChatTheme
+import com.sa.network.chat.core.navigation.AppComposeNavigator
+import com.sa.network.chat.core.navigation.HandleNavigation
+import com.sa.network.chat.core.navigation.LocalComposeNavigator
 import javax.inject.Inject
 import javax.inject.Named
 import androidx.compose.foundation.isSystemInDarkTheme

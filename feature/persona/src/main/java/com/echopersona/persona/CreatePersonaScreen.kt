@@ -17,9 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import io.getstream.ai.chat.core.model.Channel
-import io.getstream.ai.chat.core.model.Persona
-import io.getstream.ai.chat.core.navigation.AppComposeNavigator
+import com.sa.network.chat.core.model.Channel
+import com.sa.network.chat.core.model.Persona
+import com.sa.network.chat.core.navigation.AppComposeNavigator
 import kotlinx.serialization.json.Json
 import java.net.URLEncoder
 

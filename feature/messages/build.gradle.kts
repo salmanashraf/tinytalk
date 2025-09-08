@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-  namespace = "io.getstream.ai.chat.feature.messages"
+  namespace = "com.echopersona.chat.feature.messages"
 
   buildFeatures {
     buildConfig = true
@@ -23,7 +23,7 @@ secrets {
 dependencies {
   implementation(libs.stream.log)
   implementation(libs.compose.markdown)
-  implementation(libs.localagents.fc)
+//  implementation(libs.localagents.fc)
   implementation(platform(libs.firebase.bom))
   api(libs.firebase.ai)
 }

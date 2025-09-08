@@ -1,0 +1,93 @@
+package com.sa.network.chat.feature.channels
+
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.sa.network.chat.core.designsystem.theme.AIChatTheme
+import com.sa.network.chat.core.model.Channel
+import com.sa.network.chat.feature.channels.utils.getRelativeTime
+import com.echopersona.chat.core.designsystem.R
+import com.sa.network.chat.core.network.BuildConfig
+
+@Composable
+fun ChannelItem(
+    modifier: Modifier = Modifier,
+    channel: Channel,
+    baseurl: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 8.dp, horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (channel.avatarPath.isNullOrBlank()) {
+            Icon(
+                imageVector = Icons.Default.AccountCircle,
+                contentDescription = "Avatar",
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+            )
+        } else {
+            val imageUrl = baseurl+Uri.encode(channel.avatarPathLowRes)+ BuildConfig.IMAGE_EXTENSION
+
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = "Avatar",
+                placeholder = painterResource(R.drawable.placeholder),
+                error = painterResource(R.drawable.placeholder),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        // Text info
+        Column(
+            modifier = Modifier
+                .weight(1f)
+        ) {
+            Text(
+                text = channel.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = AIChatTheme.colors.textHighEmphasis
+            )
+            Text(
+                text = channel.greeting.ifBlank { channel.description },
+                style = MaterialTheme.typography.bodyMedium,
+                color = AIChatTheme.colors.textMediumEmphasis,
+                maxLines = 1
+            )
+        }
+
+        // Last used time
+        val relativeTime = remember(channel.lastUsedAt) {
+            getRelativeTime(channel.lastUsedAt)
+        }
+
+        Text(
+            text = relativeTime,
+            style = MaterialTheme.typography.bodySmall,
+            color = AIChatTheme.colors.textLowEmphasis
+        )
+    }
+}
+

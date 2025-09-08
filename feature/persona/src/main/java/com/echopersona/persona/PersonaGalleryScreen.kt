@@ -2,35 +2,38 @@
 package com.echopersona.persona
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as lazyItems
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import io.getstream.ai.chat.core.model.Channel
-import io.getstream.ai.chat.core.navigation.AppComposeNavigator
-import kotlinx.serialization.decodeFromString
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.echopersona.persona.design.PersonaCard
+import com.sa.network.chat.core.model.Channel
+import com.sa.network.chat.core.model.PersonaGalleryWrapper
+import com.sa.network.chat.core.navigation.AppComposeNavigator
 import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.net.URLEncoder
+import androidx.compose.foundation.lazy.items as lazyItems
 
 @Composable
 fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
@@ -38,15 +41,22 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
     val fullList = remember { loadPersonasFromAssets(context) }
     var selectedCategory by remember { mutableStateOf("All") }
     var searchQuery by remember { mutableStateOf("") }
+    val viewModel: PersonaViewModel = hiltViewModel()
+    val channels by viewModel.channels.collectAsState()
+
+    // Trigger once to load & resolve URLs
+    LaunchedEffect(Unit) {
+        viewModel.loadChannels(fullList)
+    }
 
     val categories = remember(fullList) {
         listOf("All") + fullList.map { it.category }.distinct()
     }
 
-    val filteredList = remember(fullList, selectedCategory, searchQuery) {
-        fullList.filter {
+    val filteredList = remember(channels, selectedCategory, searchQuery) {
+        channels.filter {
             (selectedCategory == "All" || it.category == selectedCategory) &&
-            (it.name.contains(searchQuery, true) || it.description.contains(searchQuery, true))
+                    (it.name.contains(searchQuery, true) || it.description.contains(searchQuery, true))
         }
     }
 
@@ -83,7 +93,7 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(filteredList) { channel ->
-                PersonaCard(channel = channel) {
+                PersonaCard(viewModel.firebaseBaseUrl, channel = channel) {
                     val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
                     navigator.navigate("messages/${channel.id}/$encoded")
                 }
@@ -94,51 +104,13 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
 
 fun loadPersonasFromAssets(context: Context): List<Channel> {
     return try {
-        val inputStream: InputStream = context.assets.open("persona_gallery_characters.json")
+        val inputStream: InputStream = context.assets.open("persona_gallery.json")
         val jsonString = inputStream.bufferedReader().use { it.readText() }
-        Json.decodeFromString(jsonString)
+        val wrapper = Json.decodeFromString<PersonaGalleryWrapper>(jsonString)
+        wrapper.personas
     } catch (e: Exception) {
+        e.printStackTrace()
         emptyList()
     }
 }
 
-@Composable
-fun PersonaCard(channel: Channel, onClick: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .padding(4.dp)
-            .fillMaxWidth()
-            .height(240.dp)
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(6.dp)
-    ) {
-        Column {
-            AsyncImage(
-                model = channel.avatarUrl ?: "",
-                contentDescription = channel.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .height(140.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
-                placeholder = painterResource(io.getstream.ai.chat.core.designsystem.R.drawable.placeholder),
-                error = painterResource(io.getstream.ai.chat.core.designsystem.R.drawable.placeholder)
-            )
-
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = channel.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = channel.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}

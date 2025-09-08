@@ -23,5 +23,8 @@ secrets {
 dependencies {
     implementation(libs.stream.log)
     implementation(libs.compose.markdown)
-    implementation(libs.coil.compose)
+    api(libs.coil.compose)
+    api(libs.coil.network)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.storage)
 }

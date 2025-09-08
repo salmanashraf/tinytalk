@@ -7,10 +7,9 @@ plugins {
 }
 
 android {
-  namespace = "io.getstream.ai.chat.feature.channels"
+  namespace = "com.echopersona.chat.feature.channels"
 }
 
 dependencies {
   implementation(libs.balloon.compose)
-  implementation(libs.coil.compose)
 }

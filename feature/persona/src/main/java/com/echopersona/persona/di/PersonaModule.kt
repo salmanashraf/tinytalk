@@ -4,8 +4,8 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import io.getstream.ai.chat.core.data.repository.PersonaRepository
-import io.getstream.ai.chat.core.data.repository.PersonaRepositoryImpl
+import com.sa.chat.core.data.repository.PersonaRepository
+import com.sa.chat.core.data.repository.PersonaRepositoryImpl
 import javax.inject.Singleton
 
 @Module

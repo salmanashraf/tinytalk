@@ -11,4 +11,8 @@
         <key>enable_ads</key>
         <value>false</value>
     </entry>
+    <entry>
+        <key>image_base_url</key>
+        <value>your_default_key_or_empty</value>
+    </entry>
 </defaultsMap>

@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-  namespace = "io.getstream.ai.chat.core.model"
+  namespace = "com.echopersona.chat.core.model"
 }
 
 dependencies {

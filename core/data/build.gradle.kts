@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-  namespace = "io.getstream.ai.chat.core.data"
+  namespace = "com.sa.chat.core.data"
 }
 
 dependencies {

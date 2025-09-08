@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-  namespace = "io.getstream.ai.chat.core.designsystem"
+  namespace = "com.echopersona.chat.core.designsystem"
 }
 
 dependencies {
@@ -26,4 +26,7 @@ dependencies {
   api(libs.androidx.compose.foundation)
   api(libs.androidx.compose.foundation.layout)
   api(libs.androidx.compose.constraintlayout)
+
+    // image loading
+  api(libs.coil.compose)
 }

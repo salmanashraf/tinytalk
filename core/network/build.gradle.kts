@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-  namespace = "io.getstream.ai.chat.core.network"
+  namespace = "com.sa.network.chat.core.network"
 
   buildFeatures {
     buildConfig = true

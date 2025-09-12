@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+// keep header visible without duplicating status-bar padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -68,7 +71,14 @@ import com.sa.network.chat.core.model.Message
 import com.sa.network.chat.core.navigation.AppComposeNavigator
 import com.echopersona.chat.feature.messages.BuildConfig
 import kotlinx.coroutines.launch
+import com.sa.network.chat.core.designsystem.ads.InterstitialController
+import androidx.compose.ui.platform.LocalContext
 import java.util.UUID
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import com.google.firebase.Firebase
+import com.google.firebase.storage.storage
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun MessageScreen(
@@ -95,7 +105,34 @@ fun MessageScreen(
 	var fontSize by remember { mutableFloatStateOf(16f) }
 	val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 	var showSheet by remember { mutableStateOf(false) }
-	val imageUrl = messagesViewModel.firebaseBaseUrl+Uri.encode(channel.avatarPathLowRes)+ BuildConfig.IMAGE_EXTENSION
+
+
+        val low = channel.avatarPathLowRes
+        val orig = channel.avatarPath
+        val preferred = low?.takeIf { it.isNotBlank() } ?: orig
+        var imageUrl by remember(preferred) { mutableStateOf("") }
+        LaunchedEffect(preferred) {
+            imageUrl = try {
+                when {
+                    preferred.isNullOrBlank() -> ""
+                    preferred.startsWith("http") && !preferred.contains("token=") -> {
+                        val nonHttp = listOfNotNull(low, orig).firstOrNull { it?.startsWith("http") == false }
+                        if (!nonHttp.isNullOrBlank()) {
+                            Firebase.storage.reference.child(nonHttp).downloadUrl.await().toString()
+                        } else preferred
+                    }
+                    preferred.startsWith("http") -> preferred
+                    else -> Firebase.storage.reference.child(preferred).downloadUrl.await().toString()
+                }
+            } catch (e: Exception) {
+                messagesViewModel.firebaseBaseUrl + Uri.encode(preferred ?: "") + BuildConfig.IMAGE_EXTENSION
+            }
+        }
+
+	// Interstitial for post-send ads (non-subscribers)
+	val context = LocalContext.current
+	val interstitial = remember { InterstitialController(context) }
+	LaunchedEffect(Unit) { interstitial.preload() }
 
 	LaunchedEffect(latestResponse) {
 		latestResponse?.let {
@@ -124,58 +161,77 @@ fun MessageScreen(
 		}
 	}
 
-	Column(modifier = Modifier.fillMaxSize()
-		.consumeWindowInsets(WindowInsets.safeDrawing)) {
-		MessagesAppBar(
-			channel = channel,
-			onBackClick = { onBackClick() },
-			actions = {
-				IconButton(onClick = { showSheet = true }) {
-					Icon(Icons.Default.Settings, contentDescription = "Settings")
-				}
-			}
-		)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeWindowInsets(WindowInsets.safeDrawing)
+    ) {
+        MessagesAppBar(
+            channel = channel,
+            onBackClick = { onBackClick() },
+            actions = {
+                IconButton(onClick = { showSheet = true }) {
+                    Icon(Icons.Default.Settings, contentDescription = "Settings")
+                }
+            }
+        )
+        if (isHistoryLoading) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
 		MessageList(
 			messages = messages,
 			state = state,
 			generatedMessage = generatedMessage,
 			isLoading = showAnyLoader,
 			fontSize = fontSize.sp,
-			imageUrl = imageUrl
-		)
+            imageUrl = imageUrl
+        )
+        // Banner above input (hidden when subscribed)
+        com.sa.network.chat.core.designsystem.ads.AdBanner(modifier = Modifier.fillMaxWidth())
+        var sendCount by remember { mutableStateOf(0) }
 		MessageInput(
 			text = text,
 			onTextChanged = onTextChanged,
 			onSendMessage = { message ->
 				coroutineScope.launch {
 					messagesViewModel.sendUserMessage(message)
+					sendCount += 1
+					(context as? android.app.Activity)?.let { act ->
+						interstitial.maybeShow(act, frequency = 5)
+					}
 				}
 				onTextChanged("")
-			},
-		)
+            },
+            modifier = Modifier.imePadding()
+        )
 
-		if (showLoginPrompt) {
-			AlertDialog(
-				onDismissRequest = { messagesViewModel.dismissLoginPrompt() },
-				title = { Text("Chat Limit Reached") },
-				text = { Text("Sign in to continue chatting and unlock unlimited conversations.") },
-				confirmButton = {
-					TextButton(onClick = {
-						messagesViewModel.dismissLoginPrompt()
-						navigator.navigate("login")
-					}) {
-						Text("Sign In")
-					}
-				},
-				dismissButton = {
-					TextButton(onClick = {
-						messagesViewModel.dismissLoginPrompt()
-					}) {
-						Text("Cancel")
-					}
-				}
-			)
-		}
+        if (showLoginPrompt) {
+            AlertDialog(
+                onDismissRequest = { messagesViewModel.dismissLoginPrompt() },
+                title = { Text("Chat Limit Reached") },
+                text = { Text("Sign in or upgrade to Premium to remove limits and ads.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        messagesViewModel.dismissLoginPrompt()
+                        navigator.navigate("login")
+                    }) {
+                        Text("Sign In")
+                    }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = {
+                            messagesViewModel.dismissLoginPrompt()
+                        }) { Text("Cancel") }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(onClick = {
+                            messagesViewModel.dismissLoginPrompt()
+                            navigator.navigate("settings")
+                        }) { Text("Go Premium") }
+                    }
+                }
+            )
+        }
 
 
 	}
@@ -275,9 +331,9 @@ private fun ColumnScope.MessageList(
 			msg.id.ifBlank { "${msg.sender}-${msg.createdAt}" }
 		}) { message ->
 			if (message.isBot) {
-				BotMessageItem(message = message, imageUrl = imageUrl)
+				BotMessageItem(message = message, fontSize = fontSize, imageUrl = imageUrl)
 			} else {
-				UserMessageItem(message = message)
+				UserMessageItem(message = message, fontSize = fontSize)
 			}
 		}
 
@@ -309,19 +365,20 @@ private fun ColumnScope.MessageList(
 
 @Composable
 private fun MessageInput(
-	text: String,
-	onTextChanged: (String) -> Unit,
-	onSendMessage: (String) -> Unit,
+    text: String,
+    onTextChanged: (String) -> Unit,
+    onSendMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
 	val canSend = text.isNotBlank()
 	val colors = AIChatTheme.colors
 
-	Row(
-		modifier = Modifier
+    Row(
+        modifier = modifier
             .fillMaxWidth()
             .padding(12.dp),
-		verticalAlignment = Alignment.CenterVertically
-	) {
+        verticalAlignment = Alignment.CenterVertically
+    ) {
 		// Rounded bubble input
 		Box(
 			modifier = Modifier
@@ -378,6 +435,3 @@ private fun MessageInput(
 		)
 	}
 }
-
-
-

@@ -3,11 +3,14 @@ package com.sa.chat.core.data.local
 import android.content.Context
 import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
+import com.sa.chat.core.data.billing.SubscriptionManager
 
 object ChatLimitManager {
     private const val KEY_COUNT = "free_chat_count"
 
     fun canChat(context: Context, maxLimit: Int = 5): Boolean {
+        // If subscribed, no limit applies
+        if (SubscriptionManager.isSubscribedNow(context)) return true
         val user = FirebaseAuth.getInstance().currentUser
         if (user != null && !user.isAnonymous) {
             return true

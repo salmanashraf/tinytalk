@@ -30,6 +30,8 @@ composeMarkdown = "0.5.6"
 androidxProfileinstaller = "1.4.1"
 coil = "3.0.0"
 playServicesAuth = "21.4.0"
+playServicesAds = "24.6.0"
+billing = "8.0.0"
 firebaseConfig = "23.0.0"
 localagentsFc = "0.1.0"
 
@@ -78,6 +80,8 @@ firebase-ai = { module = "com.google.firebase:firebase-ai" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-storage = { module = "com.google.firebase:firebase-storage" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 
 
 # Dependencies of the included build-logic
@@ -102,5 +106,4 @@ gms-googleServices = "com.google.gms.google-services:4.4.2"
 android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
 android-test = { id = "com.android.test", version.ref = "androidGradlePlugin" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
-
 

@@ -4,6 +4,7 @@ plugins {
     id("echopersona.android.hilt")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
+    id(libs.plugins.google.secrets.get().pluginId)
 }
 
 android {
@@ -35,6 +36,15 @@ android {
     }
     kotlinOptions {
         jvmTarget = "11"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        manifestPlaceholders["ADMOB_APP_ID"] = (providers.gradleProperty("ADMOB_APP_ID").orNull
+            ?: "ca-app-pub-3940256099942544~3347511713")
     }
 }
 
@@ -90,8 +100,16 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtimeKtx)
 
+    // Ads (AdMob)
+    implementation(libs.play.services.ads)
+
 }
 
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.gms.googleServices.get().pluginId)
+}
+
+secrets {
+    propertiesFileName = "secrets.properties"
+    defaultPropertiesFileName = "secrets.defaults.properties"
 }

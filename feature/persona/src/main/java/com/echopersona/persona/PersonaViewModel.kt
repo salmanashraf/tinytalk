@@ -37,21 +37,20 @@ class PersonaViewModel @Inject constructor(
         viewModelScope.launch {
             rawChannels.forEachIndexed { index, channel ->
                 val path = channel.avatarPathLowRes
-                if (!path.isNullOrBlank()) {
+                if (!path.isNullOrBlank() && !path.startsWith("http")) {
                     try {
-                        val url = getImageUrl(path) // fetch from Firebase
-                        if (url != null) {
+                        val url = getImageUrl(path) // Firebase Storage download URL
+                        if (!url.isNullOrBlank()) {
                             val updatedChannel = channel.copy(
-                                avatarPathLowRes = url,
-                                avatarPath = url // in case PersonaCard uses avatarPath
+                                // Only update low-res display path; keep original avatarPath intact
+                                avatarPathLowRes = url
                             )
 
-                            // ✅ This is where you update the list
                             _channels.value = _channels.value.toMutableList().apply {
-                                set(index, updatedChannel)
-                            }.toList()
+                                if (index in indices) set(index, updatedChannel)
+                            }
                         }
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         // Ignore and keep old path
                     }
                 }

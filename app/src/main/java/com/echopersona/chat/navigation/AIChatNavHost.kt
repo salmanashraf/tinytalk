@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import com.sa.network.chat.feature.messages.MessageScreen
 import kotlinx.serialization.json.Json
 import java.net.URLDecoder
 import java.net.URLEncoder
+import com.echopersona.chat.ads.InterstitialAdManager
 
 sealed class BottomTab(val route: String, val label: String, val icon: ImageVector) {
 	object Gallery : BottomTab("persona_gallery", "Explore", Icons.Filled.Explore)
@@ -63,7 +65,10 @@ fun AIChatNavHost(
 	val currentRoute = navBackStackEntry?.destination?.route
 	val currentDestination = navBackStackEntry?.destination
 	val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-	val context = LocalContext.current
+    val context = LocalContext.current
+    val interstitial = remember { InterstitialAdManager(context) }
+    // Preload once
+    LaunchedEffect(Unit) { interstitial.preload() }
 
 	val tabRoutes = listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
 	val topBarRoutes = tabRoutes + listOf("settings", "terms", "login") // show top bar here too
@@ -158,22 +163,32 @@ fun AIChatNavHost(
 				PersonaGalleryScreen(navigator = composeNavigator)
 			}
 
-			composable(BottomTab.Channels.route) {
-				ChannelScreen(
-					navigateToMessages = { index, channel ->
-						val encoded = URLEncoder.encode(
-							Json.encodeToString(Channel.serializer(), channel),
-							"UTF-8"
-						)
-						val route = "messages/$index/$encoded"
-						composeNavigator.navigate(route) {
-							popUpTo(BottomTab.Channels.route) { inclusive = false }
-							launchSingleTop = true
-						}
-					},
-					navigator = composeNavigator
-				)
-			}
+            composable(BottomTab.Channels.route) {
+                ChannelScreen(
+                    navigateToMessages = { index, channel ->
+                        val encoded = URLEncoder.encode(
+                            Json.encodeToString(Channel.serializer(), channel),
+                            "UTF-8"
+                        )
+                        val route = "messages/$index/$encoded"
+                        val activity = context as? Activity
+                        if (activity != null) {
+                            interstitial.maybeShow(activity, frequency = 5) {
+                                composeNavigator.navigate(route) {
+                                    popUpTo(BottomTab.Channels.route) { inclusive = false }
+                                    launchSingleTop = true
+                                }
+                            }
+                        } else {
+                            composeNavigator.navigate(route) {
+                                popUpTo(BottomTab.Channels.route) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    navigator = composeNavigator
+                )
+            }
 
 			composable(
 				"messages/{index}/{channel}",

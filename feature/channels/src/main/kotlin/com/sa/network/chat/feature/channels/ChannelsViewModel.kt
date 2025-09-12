@@ -21,12 +21,17 @@ import com.sa.chat.core.data.firebase.RemoteConfigManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.sa.chat.core.data.repository.ChannelsRepository
 import com.sa.network.chat.core.model.Channel
+import com.google.firebase.Firebase
+import com.google.firebase.storage.storage
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 @HiltViewModel
@@ -36,11 +41,29 @@ class ChannelsViewModel @Inject constructor(
 ) : ViewModel() {
 
   val firebaseBaseUrl: String get() = remoteConfigManager.getFirebaseUrl()
+  private var didUpgrade = false
+
   val channels: StateFlow<List<Channel>> = channelsRepository.fetchChannels()
     .mapLatest { result -> result.getOrNull() }
     .filterNotNull()
     .map { snapshot ->
       snapshot.channels.values.sortedByDescending { it.lastUsedAt }
+    }
+    .onEach { list ->
+      if (!didUpgrade && list.isNotEmpty()) {
+        didUpgrade = true
+        viewModelScope.launch {
+          list.forEach { ch ->
+            val path = ch.avatarPathLowRes?.takeIf { it.isNotBlank() } ?: ch.avatarPath
+            if (!path.isNullOrBlank() && !path.startsWith("http")) {
+              kotlin.runCatching {
+                val url = Firebase.storage.reference.child(path).downloadUrl.await().toString()
+                channelsRepository.addChannel(ch.copy(avatarPathLowRes = url, avatarPath = url))
+              }
+            }
+          }
+        }
+      }
     }
 
     .stateIn(

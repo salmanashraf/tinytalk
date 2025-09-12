@@ -34,6 +34,8 @@ import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.net.URLEncoder
 import androidx.compose.foundation.lazy.items as lazyItems
+import com.sa.network.chat.core.designsystem.ads.AdBanner
+import com.sa.network.chat.core.designsystem.ads.InterstitialController
 
 @Composable
 fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
@@ -59,6 +61,10 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
                     (it.name.contains(searchQuery, true) || it.description.contains(searchQuery, true))
         }
     }
+
+    // Interstitial for persona -> messages
+    val interstitial = remember { InterstitialController(context) }
+    LaunchedEffect(Unit) { interstitial.preload() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -87,7 +93,7 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -95,10 +101,16 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             items(filteredList) { channel ->
                 PersonaCard(viewModel.firebaseBaseUrl, channel = channel) {
                     val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
-                    navigator.navigate("messages/${channel.id}/$encoded")
+                    val route = "messages/${channel.id}/$encoded"
+                    (context as? android.app.Activity)?.let { act ->
+                        interstitial.maybeShow(act, frequency = 5) { navigator.navigate(route) }
+                    } ?: navigator.navigate(route)
                 }
             }
         }
+
+        // Ad banner at bottom (hidden if subscribed)
+        AdBanner(modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -113,4 +125,3 @@ fun loadPersonasFromAssets(context: Context): List<Channel> {
         emptyList()
     }
 }
-

@@ -24,18 +24,21 @@ import com.echopersona.auth.AuthUtils.signOutToAnonymous
 import com.google.firebase.auth.FirebaseAuth
 import com.sa.network.chat.core.navigation.AppComposeNavigator
 import kotlinx.coroutines.launch
+import com.sa.chat.core.data.billing.SubscriptionManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.collectAsState
 
 @Composable
 fun SettingsScreen(
-	navigator: AppComposeNavigator<String>
+    navigator: AppComposeNavigator<String>
 ) {
 	val context = LocalContext.current
 	val scope = rememberCoroutineScope()
 	var isLoggingOut by remember { mutableStateOf(false) }
 
 	// --- Auth state (real user vs anonymous) ---
-	val auth = remember { FirebaseAuth.getInstance() }
-	var isLoggedIn by remember { mutableStateOf(auth.currentUser?.isAnonymous == false) }
+    val auth = remember { FirebaseAuth.getInstance() }
+    var isLoggedIn by remember { mutableStateOf(auth.currentUser?.isAnonymous == false) }
 	DisposableEffect(Unit) {
 		val listener = FirebaseAuth.AuthStateListener { fb ->
 			isLoggedIn = fb.currentUser?.isAnonymous == false
@@ -45,16 +48,59 @@ fun SettingsScreen(
 	}
 
 	// Optional: use CompositionLocal to navigate without a callback
-	val nav = /* LocalAppNavController.current */ null
+    val nav = /* LocalAppNavController.current */ null
 
-	Column(
-		modifier = Modifier
-			.fillMaxSize()
-			.padding(horizontal = 16.dp, vertical = 12.dp)
-	) {
-		// --- App info (About) ---
-		SectionHeader("General")
-		ListItem(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        // --- Premium ---
+        SectionHeader("Premium")
+        val ctx = LocalContext.current
+        val isSubscribed by SubscriptionManager.isSubscribed.collectAsState(initial = SubscriptionManager.isSubscribedNow(ctx))
+        if (isSubscribed) {
+            ListItem(
+                leadingContent = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
+                headlineContent = { Text("Premium active") },
+                supportingContent = { Text("Thanks for supporting the app!") }
+            )
+            Divider()
+        } else {
+            Text("Upgrade to remove ads and limits.")
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Button(onClick = {
+                    (ctx as? android.app.Activity)?.let { act ->
+                        SubscriptionManager.launchSubscriptionPurchase(act, com.sa.chat.core.data.BuildConfig.SUB_MONTHLY_ID)
+                    }
+                }) { Text("Monthly") }
+
+                Button(onClick = {
+                    (ctx as? android.app.Activity)?.let { act ->
+                        SubscriptionManager.launchSubscriptionPurchase(act, com.sa.chat.core.data.BuildConfig.SUB_6MONTH_ID)
+                    }
+                }) { Text("6 Months") }
+
+                Button(onClick = {
+                    (ctx as? android.app.Activity)?.let { act ->
+                        SubscriptionManager.launchSubscriptionPurchase(act, com.sa.chat.core.data.BuildConfig.SUB_YEARLY_ID)
+                    }
+                }) { Text("Yearly") }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { 
+                // Triggers query + updates flow/persisted state
+                scope.launch {
+                    SubscriptionManager.queryActiveSubscriptions(ctx)
+                }
+            }) { Text("Restore purchases") }
+            Divider()
+        }
+
+        // --- App info (About) ---
+        SectionHeader("General")
+        ListItem(
 			leadingContent = { Icon(Icons.Default.Info, contentDescription = null) },
 			headlineContent = { Text("About this app") },
 			supportingContent = { Text(appVersion(context)) },

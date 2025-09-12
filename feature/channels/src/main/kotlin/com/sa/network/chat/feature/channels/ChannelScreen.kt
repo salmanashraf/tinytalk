@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,7 @@ import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.navigation.AppComposeNavigator
 import com.sa.network.chat.feature.channels.ChannelItem
 import com.sa.network.chat.feature.channels.ChannelsViewModel
+import com.sa.network.chat.core.designsystem.ads.AdBanner
 
 @Composable
 fun ChannelScreen(
@@ -32,10 +34,11 @@ fun ChannelScreen(
 	navigateToMessages: (Int, Channel) -> Unit,
 	navigator: AppComposeNavigator<String>
 ) {
-	val channels by channelsViewModel.channels.collectAsState()
+    val channels by channelsViewModel.channels.collectAsState()
+    val visibleChannels = remember(channels) { channels.filter { it.name.isNotBlank() } }
 	val baseUrl = channelsViewModel.firebaseBaseUrl
 
-	Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
 		if (channels.isEmpty()) {
 			// ✨ Empty state UI
 			EmptyChannelsState(onStartChat = {
@@ -43,22 +46,26 @@ fun ChannelScreen(
 					launchSingleTop = true
 				}
 			})
-		} else {
-			LazyColumn(modifier = Modifier.fillMaxSize()) {
-				items(channels.size) { index ->
-					ChannelItem(
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(horizontal = 16.dp, vertical = 8.dp),
-						channel = channels[index],
-						baseurl = baseUrl,
-						onClick = { navigateToMessages(index, channels[index]) }
-					)
-				}
-			}
-		}
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(modifier = Modifier.weight(1f)) {
+                    items(visibleChannels.size) { index ->
+                        ChannelItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            channel = visibleChannels[index],
+                            baseurl = baseUrl,
+                            onClick = { navigateToMessages(index, visibleChannels[index]) }
+                        )
+                    }
+                }
+                // Ad banner at bottom (hidden if subscribed)
+                AdBanner(modifier = Modifier.fillMaxWidth())
+            }
+        }
 
-	}
+    }
 }
 
 
@@ -110,4 +117,3 @@ private fun EmptyChannelsState(
 		}
 	}
 }
-

@@ -25,6 +25,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.UUID
+import com.google.firebase.storage.storage
+import kotlinx.coroutines.tasks.await
 
 @HiltViewModel(assistedFactory = MessagesViewModel.Factory::class)
 class MessagesViewModel @AssistedInject constructor(
@@ -55,6 +57,7 @@ class MessagesViewModel @AssistedInject constructor(
 	val isHistoryLoading: StateFlow<Boolean> = _isHistoryLoading
 
 	private val currentUser = FirebaseAuth.getInstance().currentUser
+    private var didUpgradeImage = false
 
 	fun requestLogin() {
 		_showLoginPrompt.value = true
@@ -75,6 +78,23 @@ class MessagesViewModel @AssistedInject constructor(
 					viewModelScope.launch {
 						_isHistoryLoading.value = false
 						channelsRepository.addChannel(channel.copy(lastUsedAt = System.currentTimeMillis()))
+
+						// One-time image URL upgrade: resolve Firebase Storage download URL
+						if (!didUpgradeImage) {
+							val preferred = channel.avatarPathLowRes?.takeIf { it.isNotBlank() } ?: channel.avatarPath
+							if (!preferred.isNullOrBlank() && !preferred.startsWith("http")) {
+								kotlin.runCatching {
+									val url = com.google.firebase.Firebase.storage.reference.child(preferred).downloadUrl.await().toString()
+									channelsRepository.addChannel(
+										channel.copy(
+											avatarPathLowRes = url,
+											avatarPath = url
+										)
+									)
+									didUpgradeImage = true
+								}
+							}
+						}
 
 						val intro = channel.introScene ?: channel.greeting
 

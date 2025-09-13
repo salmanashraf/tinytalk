@@ -4,15 +4,6 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.google.firebase.auth.FirebaseAuth
-import dagger.hilt.android.HiltAndroidApp
-import io.getstream.log.AndroidStreamLogger
-import io.getstream.log.StreamLog
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import com.sa.chat.core.data.firebase.RemoteConfigManager
 import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -22,10 +13,24 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.crossfade
 import coil3.util.DebugLogger
-import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.crashlytics.crashlytics
 import com.sa.chat.core.data.billing.SubscriptionManager
+import com.sa.chat.core.data.firebase.RemoteConfigManager
+import dagger.hilt.android.HiltAndroidApp
+import io.getstream.log.AndroidStreamLogger
+import io.getstream.log.StreamLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class AIChatApp : Application() {
@@ -90,6 +95,8 @@ class AIChatApp : Application() {
 				}
 		} else {
 			Log.d("AIChatApp", "👤 User already signed in: ${auth.currentUser?.uid}")
+			// Attach UID to Crashlytics (non-PII, internal ID)
+			kotlin.runCatching { Firebase.crashlytics.setUserId(auth.currentUser?.uid ?: "") }
 		}
 	}
 
@@ -113,5 +120,10 @@ class AIChatApp : Application() {
 				.logger(DebugLogger()) // optional
 				.build()
 		}
+		// Firebase Analytics + Crashlytics (KTX style)
+		kotlin.runCatching {
+			Firebase.analytics.logEvent(FirebaseAnalytics.Event.APP_OPEN) {}
+			Firebase.crashlytics.setCustomKey("process", "app")
+		}.onFailure { /* ignore in debug/no services */ }
 	}
 }

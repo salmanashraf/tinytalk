@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
     id(libs.plugins.google.secrets.get().pluginId)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 android {
@@ -102,6 +103,11 @@ dependencies {
 
     // Ads (AdMob)
     implementation(libs.play.services.ads)
+
+    // Firebase Analytics + Crashlytics
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
 
 }
 

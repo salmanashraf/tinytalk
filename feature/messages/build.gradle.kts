@@ -26,4 +26,5 @@ dependencies {
 //  implementation(libs.localagents.fc)
   implementation(platform(libs.firebase.bom))
   api(libs.firebase.ai)
+  implementation(libs.firebase.analytics)
 }

@@ -2,6 +2,7 @@ package com.echopersona.chat.navigation
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,15 +41,19 @@ import com.echopersona.auth.SettingsScreen
 import com.echopersona.auth.SignInScreen
 import com.echopersona.auth.TermsScreen
 import com.echopersona.channels.ChannelScreen
+import com.echopersona.chat.ads.InterstitialAdManager
 import com.echopersona.chat.ui.SplashScreen
 import com.echopersona.persona.PersonaGalleryScreen
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.navigation.AppComposeNavigator
 import com.sa.network.chat.feature.messages.MessageScreen
 import kotlinx.serialization.json.Json
 import java.net.URLDecoder
 import java.net.URLEncoder
-import com.echopersona.chat.ads.InterstitialAdManager
 
 sealed class BottomTab(val route: String, val label: String, val icon: ImageVector) {
 	object Gallery : BottomTab("persona_gallery", "Explore", Icons.Filled.Explore)
@@ -57,8 +62,8 @@ sealed class BottomTab(val route: String, val label: String, val icon: ImageVect
 
 @Composable
 fun AIChatNavHost(
-	composeNavigator: AppComposeNavigator<String>,
-	navController: NavHostController = rememberNavController()
+    composeNavigator: AppComposeNavigator<String>,
+    navController: NavHostController = rememberNavController()
 ) {
 	val tabs = listOf(BottomTab.Gallery, BottomTab.Channels)
 	val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -77,14 +82,33 @@ fun AIChatNavHost(
 	val shouldShowTopBar = currentRoute in topBarRoutes
 	val shouldShowBottomBar = isTabRoute
 
-	val topBarTitle = when (currentRoute) {
-		BottomTab.Gallery.route -> "Explore Personas"
-		BottomTab.Channels.route -> "Your Chats"
-		"terms" -> "Terms & Conditions"
-		"settings" -> "Settings"
-		"login" -> "Sign in"
-		else -> "Echo Persona"
-	}
+    val topBarTitle = when (currentRoute) {
+        BottomTab.Gallery.route -> "Explore Personas"
+        BottomTab.Channels.route -> "Your Chats"
+        "terms" -> "Terms & Conditions"
+        "settings" -> "Settings"
+        "login" -> "Sign in"
+        else -> "Echo Persona"
+    }
+
+    // Track screen views on destination change
+    LaunchedEffect(currentRoute) {
+        val screenName = when (currentRoute) {
+            BottomTab.Gallery.route -> "PersonaGallery"
+            BottomTab.Channels.route -> "Channels"
+            "settings" -> "Settings"
+            "terms" -> "Terms"
+            "login" -> "Login"
+            "messages/{index}/{channel}" -> "Messages"
+            else -> currentRoute ?: "Unknown"
+        }
+        kotlin.runCatching {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
+                param(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
+                param(FirebaseAnalytics.Param.SCREEN_CLASS, "AIChatNavHost")
+            }
+        }
+    }
 	// 🔙 Handle back press behavior
 	BackHandler {
 		when (currentRoute) {
@@ -111,36 +135,37 @@ fun AIChatNavHost(
 			if (shouldShowTopBar) {
 				var showMenu by remember { mutableStateOf(false) }
 
-				CenterAlignedTopAppBar(
-					title = { Text(topBarTitle) },
-					navigationIcon = {
-						if (!isTabRoute) {
-							IconButton(onClick = { navController.popBackStack() }) {
-								Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-							}
-						}
-					},
-					actions = {
-						IconButton(onClick = { navController.navigate("settings") }) {
-							Icon(Icons.Default.Settings, contentDescription = "Settings")
-						}
-					},
-					scrollBehavior = scrollBehavior,
-					colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-						containerColor = MaterialTheme.colorScheme.background,
-						titleContentColor = MaterialTheme.colorScheme.onBackground
-					)
-				)
-			}
-		},
-		bottomBar = {
-			if (shouldShowBottomBar) {
-				NavigationBar {
-					tabs.forEach { tab ->
-						NavigationBarItem(
-							selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true,
-							onClick = {
-								navController.navigate(tab.route) {
+                CenterAlignedTopAppBar(
+                    title = { Text(topBarTitle) },
+                    navigationIcon = {
+                        if (!isTabRoute) {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            }
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { navController.navigate("settings") }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground
+                    ),
+                    windowInsets = WindowInsets(0)
+                )
+            }
+        },
+        bottomBar = {
+            if (shouldShowBottomBar) {
+                NavigationBar(windowInsets = WindowInsets(0)) {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true,
+                            onClick = {
+                                navController.navigate(tab.route) {
 									launchSingleTop = true
 									restoreState = true
 									popUpTo(BottomTab.Gallery.route) { inclusive = false }

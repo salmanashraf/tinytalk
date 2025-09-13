@@ -10,16 +10,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
-// keep header visible without duplicating status-bar padding
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -35,11 +37,13 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,28 +61,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.echopersona.chat.feature.messages.BuildConfig
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
+import com.google.firebase.storage.storage
+import com.sa.network.chat.core.designsystem.ads.InterstitialController
 import com.sa.network.chat.core.designsystem.theme.AIChatTheme
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.model.Message
 import com.sa.network.chat.core.navigation.AppComposeNavigator
-import com.echopersona.chat.feature.messages.BuildConfig
 import kotlinx.coroutines.launch
-import com.sa.network.chat.core.designsystem.ads.InterstitialController
-import androidx.compose.ui.platform.LocalContext
-import java.util.UUID
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.LaunchedEffect
-import com.google.firebase.Firebase
-import com.google.firebase.storage.storage
 import kotlinx.coroutines.tasks.await
+import java.util.UUID
 
 @Composable
 fun MessageScreen(
@@ -161,80 +167,102 @@ fun MessageScreen(
 		}
 	}
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .consumeWindowInsets(WindowInsets.safeDrawing)
-    ) {
-        MessagesAppBar(
-            channel = channel,
-            onBackClick = { onBackClick() },
-            actions = {
-                IconButton(onClick = { showSheet = true }) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings")
-                }
-            }
-        )
-        if (isHistoryLoading) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
-		MessageList(
-			messages = messages,
-			state = state,
-			generatedMessage = generatedMessage,
-			isLoading = showAnyLoader,
-			fontSize = fontSize.sp,
-            imageUrl = imageUrl
-        )
-        // Banner above input (hidden when subscribed)
-        com.sa.network.chat.core.designsystem.ads.AdBanner(modifier = Modifier.fillMaxWidth())
-        var sendCount by remember { mutableStateOf(0) }
-		MessageInput(
-			text = text,
-			onTextChanged = onTextChanged,
-			onSendMessage = { message ->
-				coroutineScope.launch {
-					messagesViewModel.sendUserMessage(message)
-					sendCount += 1
-					(context as? android.app.Activity)?.let { act ->
-						interstitial.maybeShow(act, frequency = 5)
-					}
-				}
-				onTextChanged("")
-            },
-            modifier = Modifier.imePadding()
-        )
+    val configuration = LocalConfiguration.current
+    val isCompactHeight = configuration.screenHeightDp in 0..640
 
-        if (showLoginPrompt) {
-            AlertDialog(
-                onDismissRequest = { messagesViewModel.dismissLoginPrompt() },
-                title = { Text("Chat Limit Reached") },
-                text = { Text("Sign in or upgrade to Premium to remove limits and ads.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        messagesViewModel.dismissLoginPrompt()
-                        navigator.navigate("login")
-                    }) {
-                        Text("Sign In")
-                    }
-                },
-                dismissButton = {
-                    Row {
-                        TextButton(onClick = {
-                            messagesViewModel.dismissLoginPrompt()
-                        }) { Text("Cancel") }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(onClick = {
-                            messagesViewModel.dismissLoginPrompt()
-                            navigator.navigate("settings")
-                        }) { Text("Go Premium") }
+    Scaffold(
+        topBar = {
+            MessagesAppBar(
+                channel = channel,
+                onBackClick = { onBackClick() },
+                dense = isCompactHeight,
+                actions = {
+                    IconButton(onClick = { showSheet = true }) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
                 }
             )
         }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+        ) {
+            if (isHistoryLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            MessageList(
+                messages = messages,
+                state = state,
+                generatedMessage = generatedMessage,
+                isLoading = showAnyLoader,
+                fontSize = fontSize.sp,
+                imageUrl = imageUrl
+            )
+            // Banner above input (hidden when subscribed) and inset for nav bars
+            com.sa.network.chat.core.designsystem.ads.AdBanner(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+            )
+            var sendCount by remember { mutableStateOf(0) }
+            MessageInput(
+                text = text,
+                onTextChanged = onTextChanged,
+                onSendMessage = { message ->
+                    coroutineScope.launch {
+                        messagesViewModel.sendUserMessage(message)
+                        sendCount += 1
+                        (context as? android.app.Activity)?.let { act ->
+                            interstitial.maybeShow(act, frequency = 5)
+                        }
+                        // Analytics: minimal event with channel/persona info
+                        kotlin.runCatching {
+                            Firebase.analytics.logEvent("send_message") {
+                                param("channel_id", channel.id)
+                                param("channel_name", channel.name)
+                                param("category", channel.category)
+                                param("image_url", channel.avatarPathLowRes.toString())
+                            }
+                        }
+                    }
+                    onTextChanged("")
+                },
+                dense = isCompactHeight,
+                modifier = Modifier.imePadding()
+            )
 
-
-	}
+            if (showLoginPrompt) {
+                AlertDialog(
+                    onDismissRequest = { messagesViewModel.dismissLoginPrompt() },
+                    title = { Text("Chat Limit Reached") },
+                    text = { Text("Sign in or upgrade to Premium to remove limits and ads.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            messagesViewModel.dismissLoginPrompt()
+                            navigator.navigate("login")
+                        }) {
+                            Text("Sign In")
+                        }
+                    },
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = {
+                                messagesViewModel.dismissLoginPrompt()
+                            }) { Text("Cancel") }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            TextButton(onClick = {
+                                messagesViewModel.dismissLoginPrompt()
+                                navigator.navigate("settings")
+                            }) { Text("Go Premium") }
+                        }
+                    }
+                )
+            }
+        }
+    }
 
 
 	if (showSheet) {
@@ -275,32 +303,47 @@ fun MessageScreen(
 private fun MessagesAppBar(
 	channel: Channel,
 	onBackClick: () -> Unit,
+	dense: Boolean = false,
 	actions: @Composable RowScope.() -> Unit = {}
 ) {
-	Box(
-		modifier = Modifier
-            .background(AIChatTheme.colors.background)
+    val barHeight = if (dense) 48.dp else 56.dp
+    val iconSize = if (dense) 24.dp else 30.dp
+    val titleSize = if (dense) 15.sp else 17.sp
+
+    androidx.compose.material3.Surface(
+        color = AIChatTheme.colors.background,
+        tonalElevation = 1.dp,
+        shadowElevation = 4.dp,
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp),
-	) {
-		Icon(
-			modifier = Modifier
+            // Respect status bars so the app bar never hides
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .zIndex(1f)
+    ) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(barHeight)
+            .padding(horizontal = 8.dp),
+    ) {
+        Icon(
+            modifier = Modifier
                 .align(Alignment.CenterStart)
                 .clip(CircleShape)
-                .size(30.dp)
+                .size(iconSize)
                 .clickable { onBackClick.invoke() },
-			tint = AIChatTheme.colors.textPlaceholder,
-			imageVector = Icons.AutoMirrored.Default.ArrowBack,
-			contentDescription = null,
-		)
+            tint = AIChatTheme.colors.textPlaceholder,
+            imageVector = Icons.AutoMirrored.Default.ArrowBack,
+            contentDescription = null,
+        )
 
-		Text(
-			modifier = Modifier.align(Alignment.Center),
-			text = channel.name,
-			fontWeight = FontWeight.Bold,
-			color = AIChatTheme.colors.textHighEmphasis,
-			fontSize = 17.sp,
-		)
+        Text(
+            modifier = Modifier.align(Alignment.Center),
+            text = channel.name,
+            fontWeight = FontWeight.Bold,
+            color = AIChatTheme.colors.textHighEmphasis,
+            fontSize = titleSize,
+        )
 
 		Row(
 			modifier = Modifier.align(Alignment.CenterEnd)
@@ -308,6 +351,8 @@ private fun MessagesAppBar(
 			actions()
 		}
 	}
+        Divider()
+    }
 
 }
 
@@ -368,15 +413,20 @@ private fun MessageInput(
     text: String,
     onTextChanged: (String) -> Unit,
     onSendMessage: (String) -> Unit,
+    dense: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
 	val canSend = text.isNotBlank()
 	val colors = AIChatTheme.colors
+    val bubblePaddingV = if (dense) 8.dp else 12.dp
+    val outerPadding = if (dense) 8.dp else 12.dp
+    val sendSize = if (dense) 32.dp else 36.dp
+    val font = if (dense) 13.sp else 14.sp
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(12.dp),
+            .padding(outerPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
 		// Rounded bubble input
@@ -385,14 +435,14 @@ private fun MessageInput(
                 .weight(1f)
                 .clip(RoundedCornerShape(24.dp))
                 .background(colors.black10)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = bubblePaddingV)
 		) {
 			BasicTextField(
 				value = text,
 				onValueChange = onTextChanged,
 				textStyle = TextStyle(
 					color = colors.textHighEmphasis,
-					fontSize = 14.sp
+					fontSize = font
 				),
 				modifier = Modifier.fillMaxWidth(),
 				maxLines = 3,
@@ -409,7 +459,7 @@ private fun MessageInput(
 						Text(
 							text = "Ask me anything...",
 							color = colors.textPlaceholder,
-							fontSize = 14.sp
+							fontSize = font
 						)
 					}
 					innerTextField()
@@ -426,7 +476,7 @@ private fun MessageInput(
 			contentDescription = "Send",
 			tint = if (canSend) colors.cursorColor else colors.black20,
 			modifier = Modifier
-                .size(36.dp)
+                .size(sendSize)
                 .clickable(enabled = canSend) {
                     onSendMessage(text)
                     onTextChanged("")

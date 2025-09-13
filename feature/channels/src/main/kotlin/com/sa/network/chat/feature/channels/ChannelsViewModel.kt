@@ -21,8 +21,7 @@ import com.sa.chat.core.data.firebase.RemoteConfigManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.sa.chat.core.data.repository.ChannelsRepository
 import com.sa.network.chat.core.model.Channel
-import com.google.firebase.Firebase
-import com.google.firebase.storage.storage
+import java.net.URLDecoder
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -31,7 +30,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 @HiltViewModel
@@ -54,11 +52,12 @@ class ChannelsViewModel @Inject constructor(
         didUpgrade = true
         viewModelScope.launch {
           list.forEach { ch ->
-            val path = ch.avatarPathLowRes?.takeIf { it.isNotBlank() } ?: ch.avatarPath
-            if (!path.isNullOrBlank() && !path.startsWith("http")) {
-              kotlin.runCatching {
-                val url = Firebase.storage.reference.child(path).downloadUrl.await().toString()
-                channelsRepository.addChannel(ch.copy(avatarPathLowRes = url, avatarPath = url))
+            val p = ch.avatarPathLowRes?.takeIf { it.isNotBlank() } ?: ch.avatarPath
+            if (!p.isNullOrBlank() && p.startsWith("http")) {
+              parseFirebaseStoragePath(p)?.let { raw ->
+                channelsRepository.addChannel(
+                  ch.copy(avatarPathLowRes = raw, avatarPath = raw)
+                )
               }
             }
           }
@@ -77,4 +76,15 @@ class ChannelsViewModel @Inject constructor(
 sealed interface ChannelsEvent {
 
   data object CreateChannel : ChannelsEvent
+}
+
+private fun parseFirebaseStoragePath(downloadUrl: String): String? {
+  // Expected: https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path-encoded>?...
+  val marker = "/o/"
+  val idx = downloadUrl.indexOf(marker)
+  if (idx == -1) return null
+  val start = idx + marker.length
+  val end = downloadUrl.indexOf('?', start).let { if (it == -1) downloadUrl.length else it }
+  val encoded = downloadUrl.substring(start, end)
+  return kotlin.runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrNull()
 }

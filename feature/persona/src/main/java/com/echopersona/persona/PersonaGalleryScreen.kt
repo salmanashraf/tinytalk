@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -73,6 +74,7 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             label = { Text("Search personas...") },
             modifier = Modifier
                 .fillMaxWidth()
+                .wrapContentHeight()
                 .padding(12.dp)
         )
 

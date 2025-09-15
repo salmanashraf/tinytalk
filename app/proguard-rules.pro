@@ -42,3 +42,19 @@
     public *** get*();
 }
 
+# --- Compose attach-time crash guard ---
+# Keep the internal test hook used by AndroidComposeView during attach.
+-keep class androidx.compose.ui.platform.ViewRootForTest { *; }
+-keepclassmembers class androidx.compose.ui.platform.ViewRootForTest$Companion { *; }
+
+# Keep the host view and its members from being re-written in a way that breaks callbacks.
+-keep class androidx.compose.ui.platform.AndroidComposeView { *; }
+-keepclassmembers class androidx.compose.ui.platform.AndroidComposeView { *; }
+
+# (Sometimes R8 gets creative with Kotlin function interfaces; keep them intact.)
+-keep class kotlin.jvm.functions.** { *; }
+
+# Ensure Kotlin metadata + inner class info survive (helps Compose & R8 interop).
+-keepattributes *Annotation*,InnerClasses,EnclosingMethod,Signature,SourceFile,LineNumberTable
+
+

@@ -34,11 +34,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             AIChatTheme {
                 val navController = rememberNavController()
-                val view = LocalView.current
                 val isDarkTheme = isSystemInDarkTheme()
 
                 SideEffect {
-                    val insetsController = WindowInsetsControllerCompat(window, view)
+                    val insetsController = WindowInsetsControllerCompat(window, window.decorView)
                     insetsController.isAppearanceLightStatusBars = !isDarkTheme
                     window.statusBarColor = Color.Transparent.toArgb() // optional transparent
                 }

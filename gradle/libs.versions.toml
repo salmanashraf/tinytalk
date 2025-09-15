@@ -1,54 +1,64 @@
 [versions]
-agp = "8.10.0"
-kotlin = "2.1.10"
-ksp = "2.1.10-1.0.30"
-hilt = "2.55"
+agp = "8.12.3"
+kotlin = "2.2.20"
+ksp = "2.2.20-2.0.3"
+hilt = "2.57.1"
 googleSecretPlugin = "2.0.1"
-androidGradlePlugin = "8.7.3"
-baselineprofile = "1.3.4"
-firebaseBom = "34.0.0"
-androidxActivity = "1.10.1"
-androidxCompose = "1.9.0-alpha03"
-androidxComposeMaterial3 = "1.3.2"
-androidxComposeMaterial = "1.8.3"
-androidxComposeMaterialIcon = "1.7.8"
-androidxComposeConstraintLayout = "1.1.1"
-androidxComposeNavigation = "2.9.0"
-androidxHiltNavigationCompose = "1.2.0"
-streamLog = "1.3.1"
-landscapist = "2.4.6"
-kotlinxCoroutines = "1.10.1"
-kotlinxSerializationJson = "1.8.0"
-okhttp = "4.12.0"
-sandwich = "2.1.0"
-composeStableMarker = "1.0.5"
+androidGradlePlugin = "8.12.3"
+baselineprofile = "1.4.1"
+firebaseBom = "34.2.0"
+composeBom = "2025.09.00"
+androidxActivity = "1.11.0"
+androidxComposeNavigation = "2.9.4"
+androidxHiltNavigationCompose = "1.3.0"
+streamLog = "1.3.4"
+landscapist = "2.5.2"
+kotlinxCoroutines = "1.10.2"
+kotlinxSerializationJson = "1.9.0"
+okhttp = "5.1.0"
+sandwich = "2.1.2"
+composeStableMarker = "1.0.7"
 androidxStartup = "1.2.0"
-retrofit = "2.11.0"
-androidxLifecycle = "2.9.0"
-balloon = "1.6.12"
+retrofit = "3.0.0"
+androidxLifecycle = "2.9.3"
+balloon = "1.6.13"
 composeMarkdown = "0.5.6"
 androidxProfileinstaller = "1.4.1"
-coil = "3.0.0"
+coil = "3.3.0"
 playServicesAuth = "21.4.0"
 playServicesAds = "24.6.0"
 billing = "8.0.0"
 firebaseConfig = "23.0.0"
 localagentsFc = "0.1.0"
-crashlyticsGradle = "3.0.2"
+crashlyticsGradle = "3.0.6"
+material3 = "1.3.2"
+iconextender = "1.7.8"
+material = "1.9.1"
 
 [libraries]
+# Compose BOM - manages all compose library versions
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+
+# Compose libraries managed by BOM (no version needed)
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+androidx-compose-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout" }
+androidx-compose-material = { group = "androidx.compose.material", name = "material", version.ref = "material" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+androidx-compose-material-iconsExtended = { group = "androidx.compose.material", name = "material-icons-extended", version.ref = "iconextender" }
+androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+
+# Non-Compose libraries that still need explicit versions
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidxActivity" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "androidxComposeNavigation" }
-androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "androidxCompose" }
-androidx-compose-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "androidxCompose" }
-androidx-compose-material-iconsExtended = {  group = "androidx.compose.material", name = "material-icons-extended-android", version.ref = "androidxComposeMaterialIcon" }
-androidx-compose-material = { group = "androidx.compose.material", name = "material", version.ref = "androidxComposeMaterial" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "androidxComposeMaterial3" }
-androidx-compose-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout-compose", version.ref = "androidxComposeConstraintLayout" }
-androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "androidxCompose" }
-androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "androidxCompose" }
-androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling", version.ref = "androidxCompose" }
-androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "androidxCompose" }
+androidx-compose-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout-compose", version = "1.1.1" }
+androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "androidxHiltNavigationCompose" }
+
+# Other libraries
 stream-log = { group = "io.getstream", name = "stream-log-android", version.ref = "streamLog" }
 landscapist-glide = { group = "com.github.skydoves", name = "landscapist-glide", version.ref = "landscapist" }
 landscapist-animation = { group = "com.github.skydoves", name = "landscapist-animation", version.ref = "landscapist" }
@@ -93,9 +103,8 @@ compose-compiler-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compos
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
 hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
-androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "androidxHiltNavigationCompose" }
 firebase-config = { group = "com.google.firebase", name = "firebase-config", version.ref = "firebaseConfig" }
-#localagents-fc = { group = "com.google.ai.edge.localagents", name = "localagents-fc", version.ref = "localagentsFc" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

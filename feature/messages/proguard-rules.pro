@@ -1,22 +1,10 @@
-# --- Keep Firebase AI / Gemini models ---
--keep class com.google.firebase.ai.** { *; }
--keep class com.google.ai.edge.localagents.** { *; }
--keep class com.google.ai.** { *; }
+-keep class com.sa.network.chat.feature.messages.MessagesViewModel { *; }
+-keep class com.sa.network.chat.feature.messages.MessagesViewModel$Factory { *; }
+-keep class com.sa.network.chat.feature.messages.** { *; }
 
-# --- Keep Dagger / Hilt assisted injection ---
--keep class dagger.assisted.** { *; }
--keep class dagger.hilt.** { *; }
--keep class androidx.hilt.** { *; }
+# Kotlinx serialization
+-keep class kotlinx.serialization.** { *; }
+-keepclassmembers class **$$serializer { *; }
+-keepclasseswithmembers class * { kotlinx.serialization.KSerializer serializer(...); }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Keep all generated ViewModel factories
--keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
-
-# --- Prevent stripping constructors (important!) ---
--keepclassmembers class * {
-    public <init>(...);
-}
-
-# Keep only no-arg constructors
--keepclassmembers class * {
-    public <init>();
-}

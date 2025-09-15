@@ -74,21 +74,34 @@ fun AIChatNavHost(
 	val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val context = LocalContext.current
 
-	val tabRoutes = listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
-	val topBarRoutes = tabRoutes + listOf("settings", "terms", "login") // show top bar here too
+    val tabRoutes = listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
+    val messagesPattern = "messages/{index}/{channel}"
+    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", messagesPattern) // show top bar here too
 
 	val isTabRoute = currentRoute in tabRoutes
 	val shouldShowTopBar = currentRoute in topBarRoutes
 	val shouldShowBottomBar = isTabRoute
 
-	val topBarTitle = when (currentRoute) {
-		BottomTab.Gallery.route -> "Explore Personas"
-		BottomTab.Channels.route -> "Your Chats"
-		"terms" -> "Terms & Conditions"
-		"settings" -> "Settings"
-		"login" -> "Sign in"
-		else -> "Echo Persona"
-	}
+    // Derive channel name for messages route
+    val messageChannelName: String? = if (currentDestination?.route == messagesPattern) {
+        navBackStackEntry?.arguments?.getString("channel")?.let { enc ->
+            kotlin.runCatching {
+                val decoded = URLDecoder.decode(enc, "UTF-8")
+                val ch = Json.decodeFromString(Channel.serializer(), decoded)
+                ch.name
+            }.getOrNull()
+        }
+    } else null
+
+    val topBarTitle = when (currentDestination?.route) {
+        BottomTab.Gallery.route -> "Explore Personas"
+        BottomTab.Channels.route -> "Your Chats"
+        "terms" -> "Terms & Conditions"
+        "settings" -> "Settings"
+        "login" -> "Sign in"
+        messagesPattern -> messageChannelName ?: "Chat"
+        else -> "Echo Persona"
+    }
 
 	// Track screen views on destination change
 	LaunchedEffect(currentRoute) {
@@ -128,11 +141,13 @@ fun AIChatNavHost(
 		}
 	}
 
-	Scaffold(
-		modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-		topBar = {
-			if (shouldShowTopBar) {
-				var showMenu by remember { mutableStateOf(false) }
+    var openMessageSettings by remember { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            if (shouldShowTopBar) {
+                var showMenu by remember { mutableStateOf(false) }
 
 				CenterAlignedTopAppBar(
 					title = { Text(topBarTitle) },
@@ -147,9 +162,15 @@ fun AIChatNavHost(
 						}
 					},
 					actions = {
-						IconButton(onClick = { navController.navigate("settings") }) {
-							Icon(Icons.Default.Settings, contentDescription = "Settings")
-						}
+                    if (currentDestination?.route == messagesPattern) {
+                        IconButton(onClick = { openMessageSettings = true }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Message settings")
+                        }
+                    } else {
+                        IconButton(onClick = { navController.navigate("settings") }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        }
+                    }
 					},
 					scrollBehavior = scrollBehavior,
 					colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -214,16 +235,21 @@ fun AIChatNavHost(
 						navArgument("index") { type = NavType.StringType },
 						navArgument("channel") { type = NavType.StringType }
 					)
-				) { backStackEntry ->
-					val index = backStackEntry.arguments?.getInt("index") ?: 0
-					val encodedChannel = backStackEntry.arguments?.getString("channel") ?: ""
-					val decoded = URLDecoder.decode(encodedChannel, "UTF-8")
-					val channel = Json.decodeFromString(Channel.serializer(), decoded)
+                ) { backStackEntry ->
+                    val index = backStackEntry.arguments?.getInt("index") ?: 0
+                    val encodedChannel = backStackEntry.arguments?.getString("channel") ?: ""
+                    val decoded = URLDecoder.decode(encodedChannel, "UTF-8")
+                    val channel = Json.decodeFromString(Channel.serializer(), decoded)
 
-					MessageScreen(index = index, channel = channel, navigator = composeNavigator) {
-						navController.popBackStack()
-					}
-				}
+                    MessageScreen(
+                        index = index,
+                        channel = channel,
+                        navigator = composeNavigator,
+                        onBackClick = { navController.popBackStack() },
+                        openSettingsSignal = openMessageSettings,
+                        onConsumeOpenSettings = { openMessageSettings = false }
+                    )
+                }
 
 				composable("splash") {
 					SplashScreen(

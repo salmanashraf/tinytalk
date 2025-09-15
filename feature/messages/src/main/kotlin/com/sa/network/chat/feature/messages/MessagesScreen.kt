@@ -91,7 +91,9 @@ fun MessageScreen(
 	index: Int,
 	channel: Channel,
 	navigator: AppComposeNavigator<String>,
-	onBackClick: () -> Unit
+	onBackClick: () -> Unit,
+    openSettingsSignal: Boolean = false,
+    onConsumeOpenSettings: () -> Unit = {}
 ) {
 	val messagesViewModel = hiltViewModel<MessagesViewModel, MessagesViewModel.Factory> { factory ->
 		factory.create(index, channel)
@@ -170,26 +172,18 @@ fun MessageScreen(
     val configuration = LocalConfiguration.current
     val isCompactHeight = configuration.screenHeightDp in 0..640
 
-    Scaffold(
-        topBar = {
-            MessagesAppBar(
-                channel = channel,
-                onBackClick = { onBackClick() },
-                dense = isCompactHeight,
-                actions = {
-                    IconButton(onClick = { showSheet = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
-                    }
-                }
-            )
+    // React to centralized app bar settings action
+    LaunchedEffect(openSettingsSignal) {
+        if (openSettingsSignal) {
+            showSheet = true
+            onConsumeOpenSettings()
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-        ) {
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
             if (isHistoryLoading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -262,7 +256,6 @@ fun MessageScreen(
                 )
             }
         }
-    }
 
 
 	if (showSheet) {
@@ -299,62 +292,7 @@ fun MessageScreen(
 }
 
 
-@Composable
-private fun MessagesAppBar(
-	channel: Channel,
-	onBackClick: () -> Unit,
-	dense: Boolean = false,
-	actions: @Composable RowScope.() -> Unit = {}
-) {
-    val barHeight = if (dense) 48.dp else 56.dp
-    val iconSize = if (dense) 24.dp else 30.dp
-    val titleSize = if (dense) 15.sp else 17.sp
-
-    androidx.compose.material3.Surface(
-        color = AIChatTheme.colors.background,
-        tonalElevation = 1.dp,
-        shadowElevation = 4.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            // Respect status bars so the app bar never hides
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            .zIndex(1f)
-    ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(barHeight)
-            .padding(horizontal = 8.dp),
-    ) {
-        Icon(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .clip(CircleShape)
-                .size(iconSize)
-                .clickable { onBackClick.invoke() },
-            tint = AIChatTheme.colors.textPlaceholder,
-            imageVector = Icons.AutoMirrored.Default.ArrowBack,
-            contentDescription = null,
-        )
-
-        Text(
-            modifier = Modifier.align(Alignment.Center),
-            text = channel.name,
-            fontWeight = FontWeight.Bold,
-            color = AIChatTheme.colors.textHighEmphasis,
-            fontSize = titleSize,
-        )
-
-		Row(
-			modifier = Modifier.align(Alignment.CenterEnd)
-		) {
-			actions()
-		}
-	}
-        Divider()
-    }
-
-}
+// App bar moved to AIChatNavHost (centralized)
 
 @Composable
 private fun ColumnScope.MessageList(

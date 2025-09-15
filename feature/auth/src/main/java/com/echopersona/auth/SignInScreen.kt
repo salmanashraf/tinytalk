@@ -81,8 +81,8 @@ fun SignInScreen(
 					try {
 						auth.currentUser!!.linkWithCredential(credential).await()
 						// same UID — done
-						finish(context, prefs, onLoginSuccess) { isLoading = false }
-						return@launch
+                        finish(context, prefs, onLoginSuccess) { isLoading = false }
+                        return@launch
 					} catch (ex: Exception) {
 						// If collision, fall back to sign-in with Google (new UID), then restore cached guest data
 						if (ex is FirebaseAuthUserCollisionException) {
@@ -100,8 +100,8 @@ fun SignInScreen(
 									db.child("channels").child(newUid).updateChildren(it).await()
 								}
 							}
-							finish(context, prefs, onLoginSuccess) { isLoading = false }
-							return@launch
+                            finish(context, prefs, onLoginSuccess) { isLoading = false }
+                            return@launch
 						} else {
 							isLoading = false
 							Toast.makeText(context, "Login failed: ${ex.message}", Toast.LENGTH_SHORT).show()
@@ -111,8 +111,8 @@ fun SignInScreen(
 					}
 				} else {
 					// Already non-anon — normal sign-in
-					auth.signInWithCredential(credential).await()
-					finish(context, prefs, onLoginSuccess) { isLoading = false }
+                auth.signInWithCredential(credential).await()
+                finish(context, prefs, onLoginSuccess) { isLoading = false }
 				}
 			} catch (e: ApiException) {
 				isLoading = false
@@ -186,15 +186,16 @@ fun SignInScreen(
 				val user = auth.currentUser
 				if (user == null) {
 					isLoading = true
-					auth.signInAnonymously()
-						.addOnSuccessListener {
-							prefs.edit().putBoolean("ever_signed_in", true).apply()
-							onLoginSuccess()
-						}
-						.addOnFailureListener {
-							Toast.makeText(context, "Guest sign-in failed: ${it.message}", Toast.LENGTH_SHORT).show()
-						}
-						.addOnCompleteListener { isLoading = false }
+                auth.signInAnonymously()
+                    .addOnSuccessListener {
+                        prefs.edit().putBoolean("ever_signed_in", true).apply()
+                        obtainAuthRepository(context).upsertCurrentUser(context)
+                        onLoginSuccess()
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(context, "Guest sign-in failed: ${it.message}", Toast.LENGTH_SHORT).show()
+                    }
+                    .addOnCompleteListener { isLoading = false }
 				} else {
 					onLoginSuccess()
 				}
@@ -236,15 +237,15 @@ fun SignInScreen(
 }
 
 private fun finish(
-	context: Context,
-	prefs: android.content.SharedPreferences,
-	onLoginSuccess: () -> Unit,
-	onDone: () -> Unit
+    context: Context,
+    prefs: android.content.SharedPreferences,
+    onLoginSuccess: () -> Unit,
+    onDone: () -> Unit
 ) {
-	prefs.edit().putBoolean("ever_signed_in", true).apply()
-	// Optional: write/update /users/<uid> here if you want (left out for brevity)
-	onDone()
-	onLoginSuccess()
+    prefs.edit().putBoolean("ever_signed_in", true).apply()
+    obtainAuthRepository(context).upsertCurrentUser(context)
+    onDone()
+    onLoginSuccess()
 }
 
 @Composable

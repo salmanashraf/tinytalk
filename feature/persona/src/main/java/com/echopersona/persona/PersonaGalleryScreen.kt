@@ -63,10 +63,6 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
         }
     }
 
-    // Interstitial for persona -> messages
-    val interstitial = remember { InterstitialController(context) }
-    LaunchedEffect(Unit) { interstitial.preload() }
-
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = searchQuery,
@@ -103,10 +99,8 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             items(filteredList) { channel ->
                 PersonaCard(viewModel.firebaseBaseUrl, channel = channel) {
                     val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
-                    val route = "messages/${channel.id}/$encoded"
-                    (context as? android.app.Activity)?.let { act ->
-                        interstitial.maybeShow(act, frequency = 5) { navigator.navigate(route) }
-                    } ?: navigator.navigate(route)
+                    val route = "messages/0/$encoded"
+                    navigator.navigate(route)
                 }
             }
         }

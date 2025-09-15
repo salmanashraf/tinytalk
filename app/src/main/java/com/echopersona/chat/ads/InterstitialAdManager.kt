@@ -2,16 +2,17 @@ package com.echopersona.chat.ads
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
 import android.util.Log
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.core.view.WindowCompat
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.sa.chat.core.data.billing.SubscriptionManager
-import android.graphics.Color
-import androidx.core.view.WindowCompat
-import android.view.WindowManager
 import java.lang.ref.WeakReference
 
 class InterstitialAdManager(private val context: Context) {
@@ -20,6 +21,7 @@ class InterstitialAdManager(private val context: Context) {
     private var impressions = 0
     private var showOnLoad = false
     private var pendingActivityRef: WeakReference<Activity>? = null
+    private var pendingOnDismiss: (() -> Unit)? = null
     private var prevStatusBarColor: Int? = null
     private var prevCutoutMode: Int? = null
 
@@ -34,24 +36,47 @@ class InterstitialAdManager(private val context: Context) {
     private val adsEnabled: Boolean by lazy {
         try { com.echopersona.chat.BuildConfig.ADS_ENABLED.equals("true", true) } catch (e: Throwable) { true }
     }
+    private val isDebug: Boolean by lazy {
+        try { com.echopersona.chat.BuildConfig.DEBUG } catch (e: Throwable) { false }
+    }
+    private fun debugToast(msg: String) { if (isDebug) Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
 
-    fun maybeShow(activity: Activity, frequency: Int = 3, onDismiss: () -> Unit = {}) {
+    fun maybeShow(
+        activity: Activity,
+        frequency: Int = 3,
+        onDismiss: () -> Unit = {},
+        blockUntilShown: Boolean = false
+    ) {
         if (!adsEnabled || SubscriptionManager.isSubscribedNow(context)) {
             onDismiss(); return
         }
         impressions++
+        AdDebug.updateFrequency(frequency)
+        AdDebug.updateCount(impressions)
+        debugToast("Interstitial count: $impressions (freq=$frequency)")
         if (impressions % frequency != 0) {
+            AdDebug.updateStatus("Not due")
+            debugToast("Not due yet")
             onDismiss(); return
         }
 
         if (interstitialAd == null) {
+            // Always capture the callback so we can release navigation on load failure
+            pendingOnDismiss = onDismiss
             if (!loadInProgress) {
                 showOnLoad = true
                 pendingActivityRef = WeakReference(activity)
                 preload()
+                AdDebug.updateStatus("Loading…")
+                debugToast("Interstitial due; loading…")
+            } else {
+                // Already loading — ensure we have an activity reference to show when ready
+                if (pendingActivityRef?.get() == null) pendingActivityRef = WeakReference(activity)
+                AdDebug.updateStatus("Loading…")
             }
-            // If still null, bail; we'll show when loaded.
-            onDismiss(); return
+            // If we must block navigation, don't call onDismiss here.
+            if (!blockUntilShown) onDismiss()
+            return
         }
 
         interstitialAd?.let { ad ->
@@ -69,6 +94,8 @@ class InterstitialAdManager(private val context: Context) {
                 }
             }
             prepareWindow(activity)
+            AdDebug.updateStatus("Showing")
+            debugToast("Showing interstitial")
             ad.show(activity)
         } ?: onDismiss()
     }
@@ -81,13 +108,19 @@ class InterstitialAdManager(private val context: Context) {
             override fun onAdLoaded(ad: InterstitialAd) {
                 loadInProgress = false
                 interstitialAd = ad
+                AdDebug.updateStatus("Loaded")
+                debugToast("Interstitial loaded")
                 if (showOnLoad) {
                     showOnLoad = false
                     val act = pendingActivityRef?.get()
                     pendingActivityRef = null
+                    val next = pendingOnDismiss
+                    pendingOnDismiss = null
                     if (act != null) {
                         prepareWindow(act)
-                        maybeShow(act, frequency = 1) {}
+                        AdDebug.updateStatus("Showing")
+                        debugToast("Showing loaded interstitial now")
+                        maybeShow(act, frequency = 1, onDismiss = { next?.invoke() }, blockUntilShown = true)
                     }
                 }
             }
@@ -95,6 +128,12 @@ class InterstitialAdManager(private val context: Context) {
                 loadInProgress = false
                 interstitialAd = null
                 Log.w("InterstitialAdManager", "Failed to load: ${error.message}")
+                debugToast("Interstitial failed to load: ${error.code}")
+                AdDebug.updateStatus("Load failed")
+                // If navigation is waiting on load, release it
+                pendingOnDismiss?.invoke()
+                pendingOnDismiss = null
+                pendingActivityRef = null
             }
         })
     }

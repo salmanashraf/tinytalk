@@ -68,31 +68,6 @@ fun ChannelScreen(
     }
 }
 
-
-@Composable
-private fun BoxScope.ChannelFloatingButton(
-	navigator: AppComposeNavigator<String>
-) {
-	FloatingActionButton(
-		onClick = {
-			// ✅ Navigate to persona creation screen
-			navigator.navigate("persona_gallery") {
-				launchSingleTop = true
-			}
-
-		},
-		modifier = Modifier
-			.align(Alignment.BottomEnd)
-			.padding(bottom = 32.dp, end = 16.dp)
-	) {
-		Icon(
-			imageVector = Icons.Default.Add,
-			tint = AIChatTheme.colors.primary,
-			contentDescription = "Create Persona"
-		)
-	}
-}
-
 @Composable
 private fun EmptyChannelsState(
 	onStartChat: () -> Unit

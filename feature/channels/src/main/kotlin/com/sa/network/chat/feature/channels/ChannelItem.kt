@@ -77,14 +77,26 @@ fun ChannelItem(
                 }
             }
 
+//            AsyncImage(
+//                model = imageUrl,
+//                contentDescription = "Avatar",
+//                placeholder = painterResource(R.drawable.placeholder),
+//                error = painterResource(R.drawable.placeholder),
+//                modifier = Modifier
+//                    .size(48.dp)
+//                    .clip(CircleShape)
+//            )
+
             AsyncImage(
                 model = imageUrl,
                 contentDescription = "Avatar",
-                placeholder = painterResource(R.drawable.placeholder),
-                error = painterResource(R.drawable.placeholder),
                 modifier = Modifier
-                    .size(48.dp)
                     .clip(CircleShape)
+                    .size(48.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
+                alignment = Alignment.Center,
+                placeholder = painterResource(R.drawable.placeholder),
+                error = painterResource(R.drawable.placeholder)
             )
         }
 

@@ -20,6 +20,7 @@ class InterstitialController(private val context: Context) {
     private var impressions = 0
     private var showOnLoad = false
     private var pendingActivityRef: WeakReference<Activity>? = null
+    private var pendingOnDismiss: (() -> Unit)? = null
     private var prevStatusBarColor: Int? = null
     private var prevCutoutMode: Int? = null
 
@@ -35,25 +36,44 @@ class InterstitialController(private val context: Context) {
         }
     }
 
-    fun maybeShow(activity: Activity, frequency: Int = 5, onDismiss: () -> Unit = {}) {
+    fun maybeShow(
+        activity: Activity,
+        frequency: Int = 5,
+        onDismiss: () -> Unit = {},
+        blockUntilShown: Boolean = false
+    ) {
         if (!adsEnabled || SubscriptionManager.isSubscribedNow(context)) { onDismiss(); return }
 
         impressions++
         if (impressions % frequency != 0) { onDismiss(); return }
 
         if (interstitialAd == null) {
+            // Queue navigation callback so we can resume on load failure
+            pendingOnDismiss = onDismiss
             if (!loadInProgress) {
                 showOnLoad = true
                 pendingActivityRef = WeakReference(activity)
                 preload()
+            } else {
+                if (pendingActivityRef?.get() == null) pendingActivityRef = WeakReference(activity)
             }
-            onDismiss(); return
+            if (!blockUntilShown) onDismiss()
+            return
         }
 
         interstitialAd?.let { ad ->
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdDismissedFullScreenContent() { interstitialAd = null; onDismiss(); pendingActivityRef?.get()?.let { restoreWindow(it) }; preload() }
-                override fun onAdFailedToShowFullScreenContent(adError: com.google.android.gms.ads.AdError) { interstitialAd = null; onDismiss(); pendingActivityRef?.get()?.let { restoreWindow(it) } }
+                override fun onAdDismissedFullScreenContent() {
+                    interstitialAd = null
+                    onDismiss()
+                    pendingActivityRef?.get()?.let { restoreWindow(it) }
+                    preload()
+                }
+                override fun onAdFailedToShowFullScreenContent(adError: com.google.android.gms.ads.AdError) {
+                    interstitialAd = null
+                    onDismiss()
+                    pendingActivityRef?.get()?.let { restoreWindow(it) }
+                }
             }
             prepareWindow(activity)
             ad.show(activity)
@@ -71,10 +91,15 @@ class InterstitialController(private val context: Context) {
                     showOnLoad = false
                     val act = pendingActivityRef?.get()
                     pendingActivityRef = null
-                    if (act != null) { prepareWindow(act); maybeShow(act, frequency = 1) {} }
+                    val next = pendingOnDismiss
+                    pendingOnDismiss = null
+                    if (act != null) { prepareWindow(act); maybeShow(act, frequency = 1, onDismiss = { next?.invoke() }, blockUntilShown = true) }
                 }
             }
-            override fun onAdFailedToLoad(error: LoadAdError) { loadInProgress = false; interstitialAd = null; Log.w("InterstitialCtl", "Failed: ${error.message}") }
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                loadInProgress = false; interstitialAd = null; Log.w("InterstitialCtl", "Failed: ${error.message}")
+                pendingOnDismiss?.invoke(); pendingOnDismiss = null; pendingActivityRef = null
+            }
         })
     }
 

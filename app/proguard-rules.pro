@@ -57,4 +57,22 @@
 # Ensure Kotlin metadata + inner class info survive (helps Compose & R8 interop).
 -keepattributes *Annotation*,InnerClasses,EnclosingMethod,Signature,SourceFile,LineNumberTable
 
+# Explicitly keep Google Sign-In APIs
+-keep class com.google.android.gms.auth.api.signin.** { *; }
+-keep class com.google.android.gms.auth.api.signin.internal.** { *; }
+-keep class com.google.android.gms.common.** { *; }
+-keep class com.google.android.gms.common.api.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+
+# Firebase Auth with Google
+-keep class com.google.firebase.auth.** { *; }
+-dontwarn com.google.firebase.auth.**
+
+# Safe parcelable models
+-keep class * implements android.os.Parcelable {
+    public static final android.os.Parcelable$Creator *;
+}
+
+# Don’t warn about Play Services internals
+-dontwarn com.google.android.gms.**
 

@@ -89,58 +89,58 @@ fun SettingsScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        // --- Premium ---
-        SectionHeader("Premium", large = true)
+//        // --- Premium ---
+//        SectionHeader("Premium", large = true)
         val ctx = LocalContext.current
-        val isSubscribed by SubscriptionManager.isSubscribed.collectAsState(initial = SubscriptionManager.isSubscribedNow(ctx))
-        if (isSubscribed) {
-            ListItem(
-                leadingContent = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
-                headlineContent = { Text("Premium active") },
-                supportingContent = { Text("Thanks for supporting the app!") }
-            )
-            Divider()
-        } else {
-            Text(
-                "Upgrade to remove ads and limits.\nCancel anytime.",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.height(12.dp))
-            SettingsCard {
-                Column(modifier = Modifier.padding(vertical = 12.dp)) {
-                    Button(
-                        onClick = { showPremiumDialog = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(28.dp)
-                    ) {
-                        Icon(Icons.Default.Star, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Get Premium")
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Unlimited messages",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Divider()
-                    SimpleRow(
-                        icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
-                        title = "Restore purchases",
-                        onClick = {
-                            scope.launch {
-                                SubscriptionManager.queryActiveSubscriptions(ctx)
-                            }
-                        }
-                    )
-                }
-            }
-            Divider()
-        }
+//        val isSubscribed by SubscriptionManager.isSubscribed.collectAsState(initial = SubscriptionManager.isSubscribedNow(ctx))
+//        if (isSubscribed) {
+//            ListItem(
+//                leadingContent = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
+//                headlineContent = { Text("Premium active") },
+//                supportingContent = { Text("Thanks for supporting the app!") }
+//            )
+//            Divider()
+//        } else {
+//            Text(
+//                "Upgrade to remove ads and limits.\nCancel anytime.",
+//                style = MaterialTheme.typography.titleMedium
+//            )
+//            Spacer(Modifier.height(12.dp))
+//            SettingsCard {
+//                Column(modifier = Modifier.padding(vertical = 12.dp)) {
+//                    Button(
+//                        onClick = { showPremiumDialog = true },
+//                        modifier = Modifier
+//                            .fillMaxWidth()
+//                            .height(56.dp),
+//                        shape = RoundedCornerShape(28.dp)
+//                    ) {
+//                        Icon(Icons.Default.Star, contentDescription = null)
+//                        Spacer(Modifier.width(8.dp))
+//                        Text("Get Premium")
+//                    }
+//                    Spacer(Modifier.height(8.dp))
+//                    Text(
+//                        "Unlimited messages",
+//                        style = MaterialTheme.typography.bodyMedium,
+//                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+//                        modifier = Modifier.align(Alignment.CenterHorizontally)
+//                    )
+//                    Spacer(Modifier.height(12.dp))
+//                    Divider()
+//                    SimpleRow(
+//                        icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+//                        title = "Restore purchases",
+//                        onClick = {
+//                            scope.launch {
+//                                SubscriptionManager.queryActiveSubscriptions(ctx)
+//                            }
+//                        }
+//                    )
+//                }
+//            }
+//            Divider()
+//        }
 
         @OptIn(ExperimentalMaterial3Api::class)
         if (showPremiumDialog) {

@@ -3,20 +3,21 @@ package com.sa
 import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
-import org.gradle.api.plugins.ExtensionAware
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmOptions
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 /**
- * Configure base Kotlin with Android options
+ * Configure base Kotlin with Android options (Kotlin 2.x compatible)
  */
 internal fun Project.configureKotlinAndroid(
   commonExtension: CommonExtension<*, *, *, *, *, *>,
 ) {
+  // Android (AGP) options stay on the CommonExtension
   commonExtension.apply {
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-      minSdk = 21
+      minSdk = 24
     }
 
     compileOptions {
@@ -27,26 +28,31 @@ internal fun Project.configureKotlinAndroid(
     lint {
       abortOnError = false
     }
+  }
 
-    kotlinOptions {
-      // Treat all Kotlin warnings as errors (disabled by default)
-      allWarningsAsErrors = properties["warningsAsErrors"] as? Boolean ?: false
+  // Kotlin options now live under compilerOptions (Kotlin 2.x)
+  // Prefer providers.gradleProperty to read booleans safely
+  val warningsAsErrorsProvider = providers
+    .gradleProperty("warningsAsErrors")
+    .map { it.toBoolean() }
+    .orElse(false)
 
-      freeCompilerArgs = freeCompilerArgs + listOf(
+  extensions.configure(KotlinAndroidProjectExtension::class.java) {
+    compilerOptions {
+      // Treat all Kotlin warnings as errors (configurable via -PwarningsAsErrors=true)
+      allWarningsAsErrors.set(warningsAsErrorsProvider)
+
+      freeCompilerArgs.addAll(
         "-opt-in=kotlin.RequiresOptIn",
-        // Enable experimental coroutines APIs, including Flow
+        // Experimental coroutines APIs (Flow etc.)
         "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-        // Enable experimental compose APIs
+        // Experimental Compose APIs used in your project
         "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
         "-opt-in=androidx.lifecycle.compose.ExperimentalLifecycleComposeApi",
       )
 
-      // Set JVM target to 1.8
-      jvmTarget = JavaVersion.VERSION_17.toString()
+      // Set JVM target to 17
+      jvmTarget.set(JvmTarget.JVM_17)
     }
   }
-}
-
-fun CommonExtension<*, *, *, *, *, *>.kotlinOptions(block: KotlinJvmOptions.() -> Unit) {
-  (this as ExtensionAware).extensions.configure("kotlinOptions", block)
 }

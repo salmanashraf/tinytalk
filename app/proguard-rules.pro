@@ -42,3 +42,37 @@
     public *** get*();
 }
 
+# --- Compose attach-time crash guard ---
+# Keep the internal test hook used by AndroidComposeView during attach.
+-keep class androidx.compose.ui.platform.ViewRootForTest { *; }
+-keepclassmembers class androidx.compose.ui.platform.ViewRootForTest$Companion { *; }
+
+# Keep the host view and its members from being re-written in a way that breaks callbacks.
+-keep class androidx.compose.ui.platform.AndroidComposeView { *; }
+-keepclassmembers class androidx.compose.ui.platform.AndroidComposeView { *; }
+
+# (Sometimes R8 gets creative with Kotlin function interfaces; keep them intact.)
+-keep class kotlin.jvm.functions.** { *; }
+
+# Ensure Kotlin metadata + inner class info survive (helps Compose & R8 interop).
+-keepattributes *Annotation*,InnerClasses,EnclosingMethod,Signature,SourceFile,LineNumberTable
+
+# Explicitly keep Google Sign-In APIs
+-keep class com.google.android.gms.auth.api.signin.** { *; }
+-keep class com.google.android.gms.auth.api.signin.internal.** { *; }
+-keep class com.google.android.gms.common.** { *; }
+-keep class com.google.android.gms.common.api.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+
+# Firebase Auth with Google
+-keep class com.google.firebase.auth.** { *; }
+-dontwarn com.google.firebase.auth.**
+
+# Safe parcelable models
+-keep class * implements android.os.Parcelable {
+    public static final android.os.Parcelable$Creator *;
+}
+
+# Don’t warn about Play Services internals
+-dontwarn com.google.android.gms.**
+

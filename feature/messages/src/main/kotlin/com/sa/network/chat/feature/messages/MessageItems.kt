@@ -46,15 +46,17 @@ internal fun BotMessageItem(
 		contentAlignment = Alignment.CenterStart,
 	) {
 		Row {
-			AsyncImage(
-				model = imageUrl,
-				contentDescription = "${message.isBot} avatar",
-				modifier = Modifier
-					.clip(CircleShape)
-					.size(42.dp),
-				placeholder = painterResource(R.drawable.placeholder),
-				error = painterResource(R.drawable.placeholder)
-			)
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = "${message.isBot} avatar",
+            modifier = Modifier
+                .clip(CircleShape)
+                .size(42.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
+            alignment = Alignment.Center,
+            placeholder = painterResource(R.drawable.placeholder),
+            error = painterResource(R.drawable.placeholder)
+        )
 
 			Spacer(modifier = Modifier.width(8.dp))
 

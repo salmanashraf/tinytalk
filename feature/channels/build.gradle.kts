@@ -8,6 +8,9 @@ plugins {
 
 android {
   namespace = "com.echopersona.chat.feature.channels"
+  defaultConfig {
+    consumerProguardFiles("proguard-rules.pro")
+  }
 }
 
 dependencies {

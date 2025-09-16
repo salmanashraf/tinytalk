@@ -16,11 +16,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import com.google.firebase.Firebase
+import com.google.firebase.storage.storage
+import kotlinx.coroutines.tasks.await
+import com.echopersona.chat.core.designsystem.R
 import com.sa.network.chat.core.designsystem.theme.AIChatTheme
 import com.sa.network.chat.core.model.Channel
-import com.sa.network.chat.feature.channels.utils.getRelativeTime
-import com.echopersona.chat.core.designsystem.R
 import com.sa.network.chat.core.network.BuildConfig
+import com.sa.network.chat.feature.channels.utils.getRelativeTime
 
 @Composable
 fun ChannelItem(
@@ -36,7 +41,7 @@ fun ChannelItem(
             .padding(vertical = 8.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (channel.avatarPath.isNullOrBlank()) {
+        if (channel.avatarPath.isNullOrBlank() && channel.avatarPathLowRes.isNullOrBlank()) {
             Icon(
                 imageVector = Icons.Default.AccountCircle,
                 contentDescription = "Avatar",
@@ -45,16 +50,53 @@ fun ChannelItem(
                     .clip(CircleShape)
             )
         } else {
-            val imageUrl = baseurl+Uri.encode(channel.avatarPathLowRes)+ BuildConfig.IMAGE_EXTENSION
+            // Prefer low-res, fallback to original
+            val low = channel.avatarPathLowRes
+            val orig = channel.avatarPath
+            val path = low?.takeIf { it.isNotBlank() } ?: orig
+
+            var imageUrl by remember(path) { mutableStateOf<String?>(null) }
+            LaunchedEffect(path) {
+                val p = path
+                try {
+                    imageUrl = when {
+                        p.isNullOrBlank() -> null
+                        // If we previously saved a non-token HTTP URL, re-resolve using the original non-http path if available
+                        p.startsWith("http") && !p.contains("token=") -> {
+                            val nonHttp = listOfNotNull(low, orig).firstOrNull { it?.startsWith("http") == false }
+                            if (!nonHttp.isNullOrBlank()) {
+                                Firebase.storage.reference.child(nonHttp).downloadUrl.await().toString()
+                            } else p // fallback to given URL
+                        }
+                        p.startsWith("http") -> p
+                        else -> Firebase.storage.reference.child(p).downloadUrl.await().toString()
+                    }
+                } catch (e: Exception) {
+                    // Fallback to base URL + extension if provided
+                    imageUrl = p?.let { baseurl + Uri.encode(it) + BuildConfig.IMAGE_EXTENSION }
+                }
+            }
+
+//            AsyncImage(
+//                model = imageUrl,
+//                contentDescription = "Avatar",
+//                placeholder = painterResource(R.drawable.placeholder),
+//                error = painterResource(R.drawable.placeholder),
+//                modifier = Modifier
+//                    .size(48.dp)
+//                    .clip(CircleShape)
+//            )
 
             AsyncImage(
                 model = imageUrl,
                 contentDescription = "Avatar",
-                placeholder = painterResource(R.drawable.placeholder),
-                error = painterResource(R.drawable.placeholder),
                 modifier = Modifier
-                    .size(48.dp)
                     .clip(CircleShape)
+                    .size(48.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
+                alignment = Alignment.Center,
+                placeholder = painterResource(R.drawable.placeholder),
+                error = painterResource(R.drawable.placeholder)
             )
         }
 
@@ -90,4 +132,3 @@ fun ChannelItem(
         )
     }
 }
-

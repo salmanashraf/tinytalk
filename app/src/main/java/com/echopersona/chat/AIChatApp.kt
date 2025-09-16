@@ -4,15 +4,6 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.google.firebase.auth.FirebaseAuth
-import dagger.hilt.android.HiltAndroidApp
-import io.getstream.log.AndroidStreamLogger
-import io.getstream.log.StreamLog
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import com.sa.chat.core.data.firebase.RemoteConfigManager
 import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -22,6 +13,24 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.crossfade
 import coil3.util.DebugLogger
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.crashlytics.crashlytics
+import com.sa.chat.core.data.billing.SubscriptionManager
+import com.sa.chat.core.data.firebase.RemoteConfigManager
+import dagger.hilt.android.HiltAndroidApp
+import io.getstream.log.AndroidStreamLogger
+import io.getstream.log.StreamLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class AIChatApp : Application() {
@@ -29,11 +38,32 @@ class AIChatApp : Application() {
 	private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private val rcManager by lazy { RemoteConfigManager(this) }
 
-	override fun onCreate() {
-		super.onCreate()
+		override fun onCreate() {
+			super.onCreate()
 
 		StreamLog.install(AndroidStreamLogger())
 		newImageLoader()
+
+		// Initialize AdMob
+        MobileAds.initialize(this)
+        // Mark emulator (and optional custom) as test device for debug/testing
+        val testDevices = mutableListOf(AdRequest.DEVICE_ID_EMULATOR)
+        kotlin.runCatching {
+            val custom = com.echopersona.chat.BuildConfig.ADMOB_TEST_DEVICE_ID
+            if (!custom.isNullOrBlank()) testDevices.add(custom)
+        }
+        val requestConfig = RequestConfiguration.Builder()
+            .setTestDeviceIds(testDevices)
+            .build()
+        MobileAds.setRequestConfiguration(requestConfig)
+
+		// Initialize subscriptions (product IDs from secrets)
+		kotlin.runCatching {
+			val p1 = com.echopersona.chat.BuildConfig.SUB_MONTHLY_ID
+			val p2 = com.echopersona.chat.BuildConfig.SUB_6MONTH_ID
+			val p3 = com.echopersona.chat.BuildConfig.SUB_YEARLY_ID
+			SubscriptionManager.init(this, listOf(p1, p2, p3))
+		}
 		// Observe foreground/background
 		ProcessLifecycleOwner.get().lifecycle.addObserver(
 			object : DefaultLifecycleObserver {
@@ -65,6 +95,8 @@ class AIChatApp : Application() {
 				}
 		} else {
 			Log.d("AIChatApp", "👤 User already signed in: ${auth.currentUser?.uid}")
+			// Attach UID to Crashlytics (non-PII, internal ID)
+			kotlin.runCatching { Firebase.crashlytics.setUserId(auth.currentUser?.uid ?: "") }
 		}
 	}
 
@@ -88,5 +120,10 @@ class AIChatApp : Application() {
 				.logger(DebugLogger()) // optional
 				.build()
 		}
+		// Firebase Analytics + Crashlytics (KTX style)
+		kotlin.runCatching {
+			Firebase.analytics.logEvent(FirebaseAnalytics.Event.APP_OPEN) {}
+			Firebase.crashlytics.setCustomKey("process", "app")
+		}.onFailure { /* ignore in debug/no services */ }
 	}
 }

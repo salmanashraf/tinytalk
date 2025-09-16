@@ -1,11 +1,14 @@
 plugins {
   id("echopersona.android.library")
   id("echopersona.android.library.compose")
-
+  id(libs.plugins.google.secrets.get().pluginId)
 }
 
 android {
   namespace = "com.echopersona.chat.core.designsystem"
+  buildFeatures {
+    buildConfig = true
+  }
 }
 
 dependencies {
@@ -20,7 +23,7 @@ dependencies {
   // compose
   api(libs.androidx.compose.runtime)
   api(libs.androidx.compose.ui)
-  api(libs.androidx.compose.ui.tooling)
+  debugApi(libs.androidx.compose.ui.tooling)
   api(libs.androidx.compose.ui.tooling.preview)
   api(libs.androidx.compose.material3)
   api(libs.androidx.compose.foundation)
@@ -29,4 +32,15 @@ dependencies {
 
     // image loading
   api(libs.coil.compose)
+
+  // AdMob SDK for banner composable
+  implementation(libs.play.services.ads)
+
+  // Read subscription state in UI (visibility)
+  api(projects.core.data)
+}
+
+secrets {
+  propertiesFileName = "secrets.properties"
+  defaultPropertiesFileName = "secrets.defaults.properties"
 }

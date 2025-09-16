@@ -4,37 +4,46 @@ plugins {
     id("echopersona.android.hilt")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
+    id(libs.plugins.google.secrets.get().pluginId)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 android {
     namespace = "com.echopersona.chat"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.echopersona.chat"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "1.3.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            // Use non-optimized default to avoid Compose attach-time NPEs
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
+                getDefaultProguardFile("proguard-android.txt"),
                 "proguard-rules.pro"
             )
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "11"
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        manifestPlaceholders["ADMOB_APP_ID"] = (providers.gradleProperty("ADMOB_APP_ID").orNull
+            ?: "ca-app-pub-3940256099942544~3347511713")
     }
 }
 
@@ -90,8 +99,21 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtimeKtx)
 
+    // Ads (AdMob)
+    implementation(libs.play.services.ads)
+
+    // Firebase Analytics + Crashlytics
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+
 }
 
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.gms.googleServices.get().pluginId)
+}
+
+secrets {
+    propertiesFileName = "secrets.properties"
+    defaultPropertiesFileName = "secrets.defaults.properties"
 }

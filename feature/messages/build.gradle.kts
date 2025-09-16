@@ -13,6 +13,9 @@ android {
   buildFeatures {
     buildConfig = true
   }
+  defaultConfig {
+    consumerProguardFiles("proguard-rules.pro")
+  }
 }
 
 secrets {
@@ -26,4 +29,5 @@ dependencies {
 //  implementation(libs.localagents.fc)
   implementation(platform(libs.firebase.bom))
   api(libs.firebase.ai)
+  implementation(libs.firebase.analytics)
 }

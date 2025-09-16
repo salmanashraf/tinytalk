@@ -2,7 +2,6 @@ package com.echopersona.persona
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.echopersona.persona.data.getImageUrl
 import com.sa.chat.core.data.firebase.RemoteConfigManager
 import com.sa.chat.core.data.repository.PersonaRepository
 import com.sa.network.chat.core.model.Channel
@@ -30,33 +29,14 @@ class PersonaViewModel @Inject constructor(
 //    }
 
     fun loadChannels(rawChannels: List<Channel>) {
-        // Step 1: show instantly from assets
-        _channels.value = rawChannels
-
-        // Step 2: resolve images in background
-        viewModelScope.launch {
-            rawChannels.forEachIndexed { index, channel ->
-                val path = channel.avatarPathLowRes
-                if (!path.isNullOrBlank()) {
-                    try {
-                        val url = getImageUrl(path) // fetch from Firebase
-                        if (url != null) {
-                            val updatedChannel = channel.copy(
-                                avatarPathLowRes = url,
-                                avatarPath = url // in case PersonaCard uses avatarPath
-                            )
-
-                            // ✅ This is where you update the list
-                            _channels.value = _channels.value.toMutableList().apply {
-                                set(index, updatedChannel)
-                            }.toList()
-                        }
-                    } catch (e: Exception) {
-                        // Ignore and keep old path
-                    }
-                }
-            }
+        // Keep raw Storage paths. PersonaCard constructs the final image URL.
+        // For display convenience, if low-res is blank, fall back to full avatar path locally.
+        val normalized = rawChannels.map { ch ->
+            if ((ch.avatarPathLowRes.isNullOrBlank()) && !ch.avatarPath.isNullOrBlank())
+                ch.copy(avatarPathLowRes = ch.avatarPath)
+            else ch
         }
+        _channels.value = normalized
     }
 
 

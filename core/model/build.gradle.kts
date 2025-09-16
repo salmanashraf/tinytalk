@@ -7,6 +7,9 @@ plugins {
 
 android {
   namespace = "com.echopersona.chat.core.model"
+  defaultConfig {
+    consumerProguardFiles("proguard-rules.pro")
+  }
 }
 
 dependencies {

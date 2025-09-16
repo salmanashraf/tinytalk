@@ -25,6 +25,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.UUID
+ 
 
 @HiltViewModel(assistedFactory = MessagesViewModel.Factory::class)
 class MessagesViewModel @AssistedInject constructor(
@@ -55,6 +56,7 @@ class MessagesViewModel @AssistedInject constructor(
 	val isHistoryLoading: StateFlow<Boolean> = _isHistoryLoading
 
 	private val currentUser = FirebaseAuth.getInstance().currentUser
+    private var didUpgradeImage = false
 
 	fun requestLogin() {
 		_showLoginPrompt.value = true
@@ -73,8 +75,23 @@ class MessagesViewModel @AssistedInject constructor(
 				}
 				.onEach { msgList ->
 					viewModelScope.launch {
-						_isHistoryLoading.value = false
-						channelsRepository.addChannel(channel.copy(lastUsedAt = System.currentTimeMillis()))
+                    _isHistoryLoading.value = false
+                    // Always bump last used time
+                    // And normalize avatar paths to a raw Storage path (not a signed URL) when available
+                    val preferred = channel.avatarPathLowRes?.takeIf { it.isNotBlank() } ?: channel.avatarPath
+                    val rawFromHttp = preferred?.takeIf { it.startsWith("http") }?.let { parseFirebaseStoragePath(it) }
+                    val rawPreferred = rawFromHttp ?: preferred
+                    val needsRawUpdate = !rawPreferred.isNullOrBlank() && (rawFromHttp != null || !rawPreferred.startsWith("http"))
+                    val updated = if (needsRawUpdate) {
+                        channel.copy(
+                            lastUsedAt = System.currentTimeMillis(),
+                            avatarPathLowRes = rawPreferred,
+                            avatarPath = rawPreferred
+                        )
+                    } else {
+                        channel.copy(lastUsedAt = System.currentTimeMillis())
+                    }
+                    channelsRepository.addChannel(updated)
 
 						val intro = channel.introScene ?: channel.greeting
 
@@ -199,6 +216,16 @@ class MessagesViewModel @AssistedInject constructor(
 }
 
 sealed interface MessagesEvent {
-	data object Nothing : MessagesEvent
-	data class SendMessage(val message: String, val sender: String) : MessagesEvent
+    data object Nothing : MessagesEvent
+    data class SendMessage(val message: String, val sender: String) : MessagesEvent
+}
+
+private fun parseFirebaseStoragePath(downloadUrl: String): String? {
+    val marker = "/o/"
+    val idx = downloadUrl.indexOf(marker)
+    if (idx == -1) return null
+    val start = idx + marker.length
+    val end = downloadUrl.indexOf('?', start).let { if (it == -1) downloadUrl.length else it }
+    val encoded = downloadUrl.substring(start, end)
+    return kotlin.runCatching { java.net.URLDecoder.decode(encoded, "UTF-8") }.getOrNull()
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -34,6 +35,8 @@ import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.net.URLEncoder
 import androidx.compose.foundation.lazy.items as lazyItems
+import com.sa.network.chat.core.designsystem.ads.AdBanner
+import com.sa.network.chat.core.designsystem.ads.InterstitialController
 
 @Composable
 fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
@@ -67,6 +70,7 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             label = { Text("Search personas...") },
             modifier = Modifier
                 .fillMaxWidth()
+                .wrapContentHeight()
                 .padding(12.dp)
         )
 
@@ -87,7 +91,7 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -95,10 +99,14 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             items(filteredList) { channel ->
                 PersonaCard(viewModel.firebaseBaseUrl, channel = channel) {
                     val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
-                    navigator.navigate("messages/${channel.id}/$encoded")
+                    val route = "messages/0/$encoded"
+                    navigator.navigate(route)
                 }
             }
         }
+
+        // Ad banner at bottom (hidden if subscribed)
+        AdBanner(modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -113,4 +121,3 @@ fun loadPersonasFromAssets(context: Context): List<Channel> {
         emptyList()
     }
 }
-

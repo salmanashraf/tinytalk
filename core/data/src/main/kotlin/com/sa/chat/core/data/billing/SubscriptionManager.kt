@@ -47,14 +47,13 @@ object SubscriptionManager {
         billingClient = BillingClient.newBuilder(context)
             .enablePendingPurchases(
                 PendingPurchasesParams.newBuilder()
-                    // Do not enable one-time products for a subs-only app.
-                    // Call .enableOneTimeProducts() if you also sell in-app products.
+                    .enableOneTimeProducts() // 🔹 available in v5 but REMOVED in v8
                     .build()
             )
+            .enableAutoServiceReconnection() // Add this line to enable reconnection
             .setListener { billingResult, purchases ->
                 handlePurchases(context, purchases ?: emptyList())
-            }
-            .build()
+            }.build()
 
         connectAndWarmUp(context, productIds)
         // Load persisted state eagerly
@@ -65,6 +64,7 @@ object SubscriptionManager {
         billingClient?.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    Log.d(TAG, "Billing setup OK, querying products...")
                     scope.launch {
                         queryActiveSubscriptions(context)
                         preloadProducts(productIds)
@@ -90,6 +90,7 @@ object SubscriptionManager {
                 .setProductType(BillingClient.ProductType.SUBS)
                 .build()
         }
+
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(productList)
             .build()

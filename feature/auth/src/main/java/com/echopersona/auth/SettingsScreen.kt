@@ -85,9 +85,9 @@ fun SettingsScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .verticalScroll(rememberScrollState())
+			.fillMaxSize()
+			.padding(horizontal = 16.dp, vertical = 12.dp)
+			.verticalScroll(rememberScrollState())
     ) {
 //        // --- Premium ---
 //        SectionHeader("Premium", large = true)
@@ -111,8 +111,8 @@ fun SettingsScreen(
 //                    Button(
 //                        onClick = { showPremiumDialog = true },
 //                        modifier = Modifier
-//                            .fillMaxWidth()
-//                            .height(56.dp),
+//							.fillMaxWidth()
+//							.height(56.dp),
 //                        shape = RoundedCornerShape(28.dp)
 //                    ) {
 //                        Icon(Icons.Default.Star, contentDescription = null)

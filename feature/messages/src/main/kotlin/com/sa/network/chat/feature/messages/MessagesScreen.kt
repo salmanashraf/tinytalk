@@ -37,6 +37,9 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import com.google.firebase.storage.storage
 import com.sa.network.chat.core.designsystem.ads.InterstitialController
+import com.sa.network.chat.core.designsystem.ads.RewardedController
+import com.sa.chat.core.data.billing.SubscriptionManager
+import com.google.firebase.auth.FirebaseAuth
 import com.sa.network.chat.core.designsystem.theme.AIChatTheme
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.model.Message
@@ -98,8 +101,10 @@ fun MessageScreen(
 
 	// Interstitial ads preload
 	val context = LocalContext.current
-	val interstitial = remember { InterstitialController(context) }
-	LaunchedEffect(Unit) { interstitial.preload() }
+    val interstitial = remember { InterstitialController(context) }
+    LaunchedEffect(Unit) { interstitial.preload() }
+    val rewarded = remember { RewardedController(context) }
+    LaunchedEffect(Unit) { rewarded.preload() }
 
 	// Generated message updates
 	LaunchedEffect(latestResponse) {
@@ -144,7 +149,7 @@ fun MessageScreen(
 	val density = LocalDensity.current
 	val imeVisible = WindowInsets.ime.getBottom(density) > 0
 
-	// --- Root Layout ---
+    // --- Root Layout ---
 	Box(
 		modifier = Modifier.fillMaxSize()
 	) {
@@ -167,19 +172,47 @@ fun MessageScreen(
 				modifier = Modifier.weight(1f)
 			)
 
-			Column(
-				modifier = Modifier
-					.fillMaxWidth()
-					.animateContentSize()
-			) {
-				if (!imeVisible) {
-					com.sa.network.chat.core.designsystem.ads.AdBanner(
-						modifier = Modifier.fillMaxWidth()
-					)
-				}
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize()
+            ) {
+                if (!imeVisible) {
+                    com.sa.network.chat.core.designsystem.ads.AdBanner(
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (false) {
 
-				var sendCount by remember { mutableStateOf(0) }
-				MessageInput(
+                // Remaining counter and +5 CTA for logged-in, non-subscribed users
+                val remainingToday by messagesViewModel.remainingToday.collectAsStateWithLifecycle()
+                val isSubscribed = remember { SubscriptionManager.isSubscribedNow(context) }
+                val isLoggedIn = remember { FirebaseAuth.getInstance().currentUser?.isAnonymous == false }
+                if (remainingToday != null && isLoggedIn && !isSubscribed) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${'$'}{remainingToday} messages left today",
+                            style = AIChatTheme.typography.bodySmall
+                        )
+                        TextButton(onClick = {
+                            (context as? android.app.Activity)?.let { act ->
+                                rewarded.show(activity = act, onReward = {
+                                    messagesViewModel.grantDailyBonus(5)
+                                })
+                            }
+                        }) { Text("Get +5") }
+                    }
+                }
+
+                }
+                var sendCount by remember { mutableStateOf(0) }
+                MessageInput(
 					text = text,
 					onTextChanged = onTextChanged,
 					onSendMessage = { message ->
@@ -214,8 +247,8 @@ fun MessageScreen(
 		}
 	}
 
-	// Dialogs / sheets
-	if (showLoginPrompt) {
+    // Dialogs / sheets
+    if (showLoginPrompt) {
 		AlertDialog(
 			onDismissRequest = { messagesViewModel.dismissLoginPrompt() },
 			title = { Text("Chat Limit Reached") },
@@ -230,7 +263,35 @@ fun MessageScreen(
 				Row {
 					TextButton(onClick = { messagesViewModel.dismissLoginPrompt() }) {
 						Text("Cancel")
-					}
+    }
+
+    val showDailyLimit by messagesViewModel.showDailyLimitPrompt.collectAsState()
+    if (showDailyLimit) {
+        AlertDialog(
+            onDismissRequest = { messagesViewModel.dismissDailyLimitPrompt() },
+            title = { Text("Daily Limit Reached") },
+            text = { Text("You’ve reached today’s chat limit. Watch an ad to get 5 more messages, or upgrade for unlimited chatting.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    (context as? android.app.Activity)?.let { act ->
+                        rewarded.show(activity = act, onReward = {
+                            messagesViewModel.grantDailyBonus(5)
+                        }, onDismiss = {})
+                    } ?: messagesViewModel.dismissDailyLimitPrompt()
+                }) { Text("Watch Ad (+5)") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { messagesViewModel.dismissDailyLimitPrompt() }) { Text("Cancel") }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = {
+                        messagesViewModel.dismissDailyLimitPrompt()
+                        navigator.navigate("settings")
+                    }) { Text("Go Premium") }
+                }
+            }
+        )
+    }
 					Spacer(modifier = Modifier.width(8.dp))
 					TextButton(onClick = {
 						messagesViewModel.dismissLoginPrompt()

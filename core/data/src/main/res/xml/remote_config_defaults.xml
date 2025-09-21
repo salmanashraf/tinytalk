@@ -12,6 +12,10 @@
         <value>false</value>
     </entry>
     <entry>
+        <key>max_daily_limit</key>
+        <value>20</value>
+    </entry>
+    <entry>
         <key>image_base_url</key>
         <value>your_default_key_or_empty</value>
     </entry>

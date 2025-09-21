@@ -77,7 +77,7 @@ fun AIChatNavHost(
 
     val tabRoutes = listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
     val messagesPattern = "messages/{index}/{channel}"
-    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", messagesPattern) // show top bar here too
+    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern) // show top bar here too
 
 	val isTabRoute = currentRoute in tabRoutes
 	val shouldShowTopBar = currentRoute in topBarRoutes
@@ -99,6 +99,7 @@ fun AIChatNavHost(
         BottomTab.Channels.route -> "Your Chats"
         "terms" -> "Terms & Conditions"
         "settings" -> "Settings"
+        "profile" -> "Profile"
         "login" -> "Sign in"
         messagesPattern -> messageChannelName ?: "Chat"
         else -> "Echo Persona"

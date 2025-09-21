@@ -14,10 +14,10 @@ android {
 
     defaultConfig {
         applicationId = "com.echopersona.chat"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.5"
+        versionCode = 6
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

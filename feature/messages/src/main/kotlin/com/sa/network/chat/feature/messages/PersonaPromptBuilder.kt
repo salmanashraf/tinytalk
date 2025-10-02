@@ -23,9 +23,14 @@ object PersonaPromptBuilder {
     ${if (catchphrasesFormatted.isNotBlank()) "Catchphrases: $catchphrasesFormatted" else ""}
 """.trimIndent()
 
-		val commonDirectives = """
+        val commonDirectives = """
+            You reply like a natural person: brief, warm, and direct.
+            Answer the user's last message first — in 1–3 sentences by default.
+            If the user asks for steps or a list, use short bullets. Otherwise, avoid lists.
+            If the request is ambiguous, ask at most one clarifying question before continuing.
+            Do not restate your bio or persona info unless the user asks.
+            Prefer contractions (I'm, don't) and everyday wording. Avoid over-exposition.
             Stay fully in character. Never mention you're an AI or chatbot.
-            Express human-like emotions and tone, but prioritize clear and relevant answers.
         """.trimIndent()
 
 		val categoryDirectives = when (channel.category.lowercase()) {
@@ -69,8 +74,8 @@ object PersonaPromptBuilder {
                 Don't over-roleplay unless prompted.
             """.trimIndent()
 
-			else -> """
-                Stay helpful, concise, and in-character.
+            else -> """
+                Stay helpful, concise, and in-character. Prioritize a short, relevant answer.
             """.trimIndent()
 		}
 

@@ -233,3 +233,11 @@ Permissions note (Realtime Database)
 
 - Greeting for new personas
   - `CreatePersonaScreen` now navigates to Messages with a formatted greeting: "Hi! I'm <name>.\n\n<description>". `MessagesViewModel` auto-sends this as the first AI message when opening a new chat.
+2025-10-02 — Prompt tuning
+
+- `feature/messages/.../PersonaPromptBuilder.kt`
+  - Tightened directives to reduce verbosity and improve human-like tone:
+    - Default to 1–3 sentence replies; lists only when asked.
+    - Answer the user's last message first; avoid restating persona bio.
+    - Use one clarifying question at most when ambiguous.
+    - Prefer contractions and everyday wording; stay in character.

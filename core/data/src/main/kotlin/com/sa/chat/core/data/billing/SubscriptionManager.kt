@@ -33,6 +33,8 @@ object SubscriptionManager {
     private const val TAG = "SubscriptionManager"
     private const val PREFS = "subscription_prefs"
     private const val KEY_SUBSCRIBED = "is_subscribed"
+    private const val KEY_LAST_PRODUCT_ID = "last_product_id"
+    private const val KEY_LAST_PURCHASE_TIME = "last_purchase_time"
 
     private var billingClient: BillingClient? = null
     private var cachedProducts: Map<String, ProductDetails> = emptyMap()
@@ -47,14 +49,13 @@ object SubscriptionManager {
         billingClient = BillingClient.newBuilder(context)
             .enablePendingPurchases(
                 PendingPurchasesParams.newBuilder()
-                    // Do not enable one-time products for a subs-only app.
-                    // Call .enableOneTimeProducts() if you also sell in-app products.
+                    .enableOneTimeProducts() // 🔹 available in v5 but REMOVED in v8
                     .build()
             )
+            .enableAutoServiceReconnection() // Add this line to enable reconnection
             .setListener { billingResult, purchases ->
                 handlePurchases(context, purchases ?: emptyList())
-            }
-            .build()
+            }.build()
 
         connectAndWarmUp(context, productIds)
         // Load persisted state eagerly
@@ -65,6 +66,7 @@ object SubscriptionManager {
         billingClient?.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    Log.d(TAG, "Billing setup OK, querying products...")
                     scope.launch {
                         queryActiveSubscriptions(context)
                         preloadProducts(productIds)
@@ -90,6 +92,7 @@ object SubscriptionManager {
                 .setProductType(BillingClient.ProductType.SUBS)
                 .build()
         }
+
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(productList)
             .build()
@@ -110,9 +113,14 @@ object SubscriptionManager {
     private fun handlePurchases(context: Context, purchases: List<Purchase>) {
         val client = billingClient
         var anyActive = false
+        var lastProductId: String? = null
+        var lastPurchaseTime: Long? = null
         purchases.forEach { purchase ->
             if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
                 anyActive = true
+                // Track basic info for subscription period calculations
+                if (lastProductId == null) lastProductId = purchase.products.firstOrNull()
+                if (lastPurchaseTime == null && purchase.purchaseTime > 0) lastPurchaseTime = purchase.purchaseTime
                 if (client != null && !purchase.isAcknowledged) {
                     scope.launch {
                         kotlin.runCatching {
@@ -128,6 +136,13 @@ object SubscriptionManager {
         }
 
         persist(context, anyActive)
+        if (anyActive) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            prefs.edit()
+                .putString(KEY_LAST_PRODUCT_ID, lastProductId)
+                .putLong(KEY_LAST_PURCHASE_TIME, lastPurchaseTime ?: 0L)
+                .apply()
+        }
         _isSubscribed.value = anyActive
     }
 
@@ -143,6 +158,51 @@ object SubscriptionManager {
             .getBoolean(KEY_SUBSCRIBED, false)
 
     fun isSubscribedNow(context: Context): Boolean = readPersisted(context)
+
+    private fun readLastProductId(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_PRODUCT_ID, null)
+
+    private fun readLastPurchaseTime(context: Context): Long =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_LAST_PURCHASE_TIME, 0L)
+
+    private fun mapCycleMonths(productId: String): Int? = when (productId) {
+        com.sa.chat.core.data.BuildConfig.SUB_MONTHLY_ID -> 1
+        com.sa.chat.core.data.BuildConfig.SUB_6MONTH_ID -> 6
+        com.sa.chat.core.data.BuildConfig.SUB_YEARLY_ID -> 12
+        else -> null
+    }
+
+    fun getSubscriptionDaysRemaining(context: Context): Int? {
+        if (!isSubscribedNow(context)) return null
+        val pid = readLastProductId(context) ?: return null
+        val startMs = readLastPurchaseTime(context).takeIf { it > 0 } ?: return null
+        val cycleMonths = mapCycleMonths(pid) ?: return null
+
+        return try {
+            val zone = java.time.ZoneId.systemDefault()
+            val startDate = java.time.Instant.ofEpochMilli(startMs).atZone(zone).toLocalDate()
+            val today = java.time.LocalDate.now(zone)
+
+            if (!today.isAfter(startDate)) {
+                // Not yet a full day elapsed; next renewal is start + cycle months
+                val next = startDate.plusMonths(cycleMonths.toLong())
+                val days = java.time.temporal.ChronoUnit.DAYS.between(today, next).toInt()
+                days.coerceAtLeast(0)
+            }
+
+            // Compute cycles elapsed in months (whole cycles), then next renewal date using calendar months
+            val monthsBetween = java.time.temporal.ChronoUnit.MONTHS.between(startDate, today)
+            val cyclesElapsed = (monthsBetween / cycleMonths).coerceAtLeast(0)
+            val currentCycleStart = startDate.plusMonths(cyclesElapsed * cycleMonths)
+            val nextRenewal = currentCycleStart.plusMonths(cycleMonths.toLong())
+            val remainingDays = java.time.temporal.ChronoUnit.DAYS.between(today, nextRenewal).toInt()
+            remainingDays.coerceAtLeast(0)
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     fun launchSubscriptionPurchase(activity: Activity, productId: String) {
         val client = billingClient ?: return

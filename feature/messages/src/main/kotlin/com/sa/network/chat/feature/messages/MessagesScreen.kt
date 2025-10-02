@@ -4,22 +4,7 @@ import android.net.Uri
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -30,26 +15,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +37,9 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import com.google.firebase.storage.storage
 import com.sa.network.chat.core.designsystem.ads.InterstitialController
+import com.sa.network.chat.core.designsystem.ads.RewardedController
+import com.sa.chat.core.data.billing.SubscriptionManager
+import com.google.firebase.auth.FirebaseAuth
 import com.sa.network.chat.core.designsystem.theme.AIChatTheme
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.model.Message
@@ -100,7 +70,6 @@ fun MessageScreen(
 	val isLoading by messagesViewModel.isLoading.collectAsStateWithLifecycle()
 	val isHistoryLoading by messagesViewModel.isHistoryLoading.collectAsStateWithLifecycle()
 	val showAnyLoader = isLoading || isHistoryLoading
-	var showLoginDialog by remember { mutableStateOf(false) }
 	val coroutineScope = rememberCoroutineScope()
 	var fontSize by remember { mutableFloatStateOf(16f) }
 	val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -110,6 +79,8 @@ fun MessageScreen(
 	val orig = channel.avatarPath
 	val preferred = low?.takeIf { it.isNotBlank() } ?: orig
 	var imageUrl by remember(preferred) { mutableStateOf("") }
+
+	// Load image URL
 	LaunchedEffect(preferred) {
 		imageUrl = try {
 			when {
@@ -128,11 +99,14 @@ fun MessageScreen(
 		}
 	}
 
-	// Interstitial for post-send ads (non-subscribers)
+	// Interstitial ads preload
 	val context = LocalContext.current
-	val interstitial = remember { InterstitialController(context) }
-	LaunchedEffect(Unit) { interstitial.preload() }
+    val interstitial = remember { InterstitialController(context) }
+    LaunchedEffect(Unit) { interstitial.preload() }
+    val rewarded = remember { RewardedController(context) }
+    LaunchedEffect(Unit) { rewarded.preload() }
 
+	// Generated message updates
 	LaunchedEffect(latestResponse) {
 		latestResponse?.let {
 			if (!generatedMessage.endsWith(it)) {
@@ -141,15 +115,15 @@ fun MessageScreen(
 		}
 	}
 
+	// Scroll to bottom on new messages
 	LaunchedEffect(messages, generatedMessage) {
 		if (messages.isNotEmpty()) {
 			state.scrollToItem(messages.lastIndex)
 		}
 	}
 
+	// Reset generated message if it matches last AI message
 	LaunchedEffect(messages) {
-		println("🧠 Firebase messages: ${messages.lastOrNull { it.isBot }?.message}")
-		println("🧪 Streaming preview: $generatedMessage")
 		val latestAiMessage = messages.lastOrNull { it.isBot }
 		if (
 			latestAiMessage != null &&
@@ -163,7 +137,7 @@ fun MessageScreen(
 	val configuration = LocalConfiguration.current
 	val isCompactHeight = configuration.screenHeightDp in 0..640
 
-	// React to centralized app bar settings action
+	// React to centralized app bar settings
 	LaunchedEffect(openSettingsSignal) {
 		if (openSettingsSignal) {
 			showSheet = true
@@ -171,26 +145,23 @@ fun MessageScreen(
 		}
 	}
 
-	// Check if IME is visible
+	// --- Insets
 	val density = LocalDensity.current
 	val imeVisible = WindowInsets.ime.getBottom(density) > 0
-	val hideBanner = imeVisible && isCompactHeight
 
-	// Use Box instead of Scaffold to better control layout
+    // --- Root Layout ---
 	Box(
-		modifier = Modifier
-			.fillMaxSize()
-			.navigationBarsPadding() // Handle nav bar padding at root level
+		modifier = Modifier.fillMaxSize()
 	) {
 		Column(
-			modifier = Modifier.fillMaxSize()
+			modifier = Modifier
+				.fillMaxSize()
+				.animateContentSize()
 		) {
-			// History loading indicator
 			if (isHistoryLoading) {
 				LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 			}
 
-			// Message list that takes remaining space
 			MessageList(
 				messages = messages,
 				state = state,
@@ -198,26 +169,50 @@ fun MessageScreen(
 				isLoading = showAnyLoader,
 				fontSize = fontSize.sp,
 				imageUrl = imageUrl,
-				modifier = Modifier.weight(1f) // Takes all available space above input
+				modifier = Modifier.weight(1f)
 			)
 
-			// Bottom section with ad and input
-			Column(
-				modifier = Modifier
-					.fillMaxWidth()
-					.imePadding() // This will push the entire bottom section up when keyboard opens
-					.animateContentSize()
-			) {
-				// Ad banner (conditionally shown)
-				if (!hideBanner) {
-					com.sa.network.chat.core.designsystem.ads.AdBanner(
-						modifier = Modifier.fillMaxWidth()
-					)
-				}
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize()
+            ) {
+                if (!imeVisible) {
+                    com.sa.network.chat.core.designsystem.ads.AdBanner(
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (false) {
 
-				// Message input
-				var sendCount by remember { mutableStateOf(0) }
-				MessageInput(
+                // Remaining counter and +5 CTA for logged-in, non-subscribed users
+                val remainingToday by messagesViewModel.remainingToday.collectAsStateWithLifecycle()
+                val isSubscribed = remember { SubscriptionManager.isSubscribedNow(context) }
+                val isLoggedIn = remember { FirebaseAuth.getInstance().currentUser?.isAnonymous == false }
+                if (remainingToday != null && isLoggedIn && !isSubscribed) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${'$'}{remainingToday} messages left today",
+                            style = AIChatTheme.typography.bodySmall
+                        )
+                        TextButton(onClick = {
+                            (context as? android.app.Activity)?.let { act ->
+                                rewarded.show(activity = act, onReward = {
+                                    messagesViewModel.grantDailyBonus(5)
+                                })
+                            }
+                        }) { Text("Get +5") }
+                    }
+                }
+
+                }
+                var sendCount by remember { mutableStateOf(0) }
+                MessageInput(
 					text = text,
 					onTextChanged = onTextChanged,
 					onSendMessage = { message ->
@@ -239,14 +234,21 @@ fun MessageScreen(
 						onTextChanged("")
 					},
 					dense = isCompactHeight,
-					modifier = Modifier.fillMaxWidth()
+					modifier = Modifier
+						.fillMaxWidth()
+						// ✅ Correct inset handling
+						.windowInsetsPadding(
+							WindowInsets.ime
+								.only(WindowInsetsSides.Bottom)
+								.union(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+						)
 				)
 			}
 		}
 	}
 
-	// Dialogs and bottom sheets (unchanged)
-	if (showLoginPrompt) {
+    // Dialogs / sheets
+    if (showLoginPrompt) {
 		AlertDialog(
 			onDismissRequest = { messagesViewModel.dismissLoginPrompt() },
 			title = { Text("Chat Limit Reached") },
@@ -261,7 +263,35 @@ fun MessageScreen(
 				Row {
 					TextButton(onClick = { messagesViewModel.dismissLoginPrompt() }) {
 						Text("Cancel")
-					}
+    }
+
+    val showDailyLimit by messagesViewModel.showDailyLimitPrompt.collectAsState()
+    if (showDailyLimit) {
+        AlertDialog(
+            onDismissRequest = { messagesViewModel.dismissDailyLimitPrompt() },
+            title = { Text("Daily Limit Reached") },
+            text = { Text("You’ve reached today’s chat limit. Watch an ad to get 5 more messages, or upgrade for unlimited chatting.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    (context as? android.app.Activity)?.let { act ->
+                        rewarded.show(activity = act, onReward = {
+                            messagesViewModel.grantDailyBonus(5)
+                        }, onDismiss = {})
+                    } ?: messagesViewModel.dismissDailyLimitPrompt()
+                }) { Text("Watch Ad (+5)") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { messagesViewModel.dismissDailyLimitPrompt() }) { Text("Cancel") }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = {
+                        messagesViewModel.dismissDailyLimitPrompt()
+                        navigator.navigate("settings")
+                    }) { Text("Go Premium") }
+                }
+            }
+        )
+    }
 					Spacer(modifier = Modifier.width(8.dp))
 					TextButton(onClick = {
 						messagesViewModel.dismissLoginPrompt()
@@ -312,17 +342,14 @@ private fun MessageList(
 	isLoading: Boolean,
 	fontSize: TextUnit,
 	imageUrl: String,
-	modifier: Modifier = Modifier // Add modifier parameter
+	modifier: Modifier = Modifier
 ) {
 	LazyColumn(
 		state = state,
-		modifier = modifier // Apply the modifier here
+		modifier = modifier
 			.fillMaxWidth()
-			.padding(horizontal = 12.dp), // Remove vertical padding to prevent issues
-		contentPadding = androidx.compose.foundation.layout.PaddingValues(
-			top = 16.dp,
-			bottom = 16.dp
-		) // Use contentPadding instead
+			.padding(horizontal = 12.dp),
+		contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
 	) {
 		items(messages, key = { msg ->
 			msg.id.ifBlank { "${msg.sender}-${msg.createdAt}" }
@@ -348,9 +375,7 @@ private fun MessageList(
 					)
 					Spacer(modifier = Modifier.height(8.dp))
 					CircularProgressIndicator(
-						modifier = Modifier
-							.size(34.dp)
-							.align(Alignment.CenterHorizontally)
+						modifier = Modifier.size(34.dp).align(Alignment.CenterHorizontally)
 					)
 				}
 			}
@@ -376,11 +401,10 @@ private fun MessageInput(
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
-			.background(MaterialTheme.colorScheme.surface) // Add background to ensure visibility
+			.background(MaterialTheme.colorScheme.surface)
 			.padding(outerPadding),
 		verticalAlignment = Alignment.CenterVertically
 	) {
-		// Rounded bubble input
 		Box(
 			modifier = Modifier
 				.weight(1f)
@@ -399,9 +423,7 @@ private fun MessageInput(
 				maxLines = 3,
 				keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
 				keyboardActions = KeyboardActions(onSend = {
-					if (canSend) {
-						onSendMessage(text)
-					}
+					if (canSend) onSendMessage(text)
 				}),
 				cursorBrush = SolidColor(colors.cursorColor),
 				decorationBox = { innerTextField ->
@@ -419,16 +441,13 @@ private fun MessageInput(
 
 		Spacer(modifier = Modifier.width(8.dp))
 
-		// Send button (outside bubble)
 		Icon(
 			imageVector = Icons.AutoMirrored.Filled.Send,
 			contentDescription = "Send",
 			tint = if (canSend) colors.cursorColor else colors.black20,
 			modifier = Modifier
 				.size(sendSize)
-				.clickable(enabled = canSend) {
-					onSendMessage(text)
-				}
+				.clickable(enabled = canSend) { onSendMessage(text) }
 				.padding(4.dp)
 		)
 	}

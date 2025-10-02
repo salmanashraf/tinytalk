@@ -22,11 +22,13 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.crashlytics.crashlytics
+import com.google.firebase.logger.Logger
 import com.sa.chat.core.data.billing.SubscriptionManager
 import com.sa.chat.core.data.firebase.RemoteConfigManager
 import dagger.hilt.android.HiltAndroidApp
 import io.getstream.log.AndroidStreamLogger
 import io.getstream.log.StreamLog
+import io.getstream.log.taggedLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,13 +60,17 @@ class AIChatApp : Application() {
         MobileAds.setRequestConfiguration(requestConfig)
 
 		// Initialize subscriptions (product IDs from secrets)
-		kotlin.runCatching {
-			val p1 = com.echopersona.chat.BuildConfig.SUB_MONTHLY_ID
-			val p2 = com.echopersona.chat.BuildConfig.SUB_6MONTH_ID
-			val p3 = com.echopersona.chat.BuildConfig.SUB_YEARLY_ID
-			SubscriptionManager.init(this, listOf(p1, p2, p3))
-		}
-		// Observe foreground/background
+			try {
+				val p1 = BuildConfig.SUB_MONTHLY_ID
+				val p2 = com.echopersona.chat.BuildConfig.SUB_6MONTH_ID
+				val p3 = com.echopersona.chat.BuildConfig.SUB_YEARLY_ID
+				SubscriptionManager.init(this, listOf(p1, p2, p3))
+
+			} catch (e: Exception) {
+				Log.e("AIChatApp", "SubscriptionManager init failed", e)
+			}
+
+			// Observe foreground/background
 		ProcessLifecycleOwner.get().lifecycle.addObserver(
 			object : DefaultLifecycleObserver {
 				override fun onStart(owner: LifecycleOwner) {

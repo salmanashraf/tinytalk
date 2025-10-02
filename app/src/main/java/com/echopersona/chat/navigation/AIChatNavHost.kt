@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -76,7 +77,7 @@ fun AIChatNavHost(
 
     val tabRoutes = listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
     val messagesPattern = "messages/{index}/{channel}"
-    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", messagesPattern) // show top bar here too
+    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern) // show top bar here too
 
 	val isTabRoute = currentRoute in tabRoutes
 	val shouldShowTopBar = currentRoute in topBarRoutes
@@ -98,6 +99,7 @@ fun AIChatNavHost(
         BottomTab.Channels.route -> "Your Chats"
         "terms" -> "Terms & Conditions"
         "settings" -> "Settings"
+        "profile" -> "Profile"
         "login" -> "Sign in"
         messagesPattern -> messageChannelName ?: "Chat"
         else -> "Echo Persona"
@@ -183,7 +185,7 @@ fun AIChatNavHost(
 		},
 		bottomBar = {
 			if (shouldShowBottomBar) {
-				NavigationBar(windowInsets = WindowInsets(0)) {
+				NavigationBar(windowInsets = WindowInsets.navigationBars) {
 					tabs.forEach { tab ->
 						NavigationBarItem(
 							selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true,
@@ -200,7 +202,7 @@ fun AIChatNavHost(
 					}
 				}
 			}
-		}, contentWindowInsets = WindowInsets.safeDrawing
+		}, contentWindowInsets = WindowInsets(0)
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
 			NavHost(

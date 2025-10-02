@@ -16,6 +16,8 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import com.sa.chat.core.data.firebase.RemoteConfigManager
 import com.sa.chat.core.data.local.ChatLimitManager
+import com.sa.chat.core.data.local.DailyLimitManager
+import com.sa.chat.core.data.billing.SubscriptionManager
 import com.sa.chat.core.data.repository.ChannelsRepository
 import com.sa.chat.core.data.repository.MessagesRepository
 import com.sa.network.chat.core.model.Channel
@@ -50,10 +52,16 @@ class MessagesViewModel @AssistedInject constructor(
 
 	private val _showLoginPrompt = MutableStateFlow(false)
 	val showLoginPrompt: StateFlow<Boolean> = _showLoginPrompt
-	private val _isLoading = MutableStateFlow(false)
-	val isLoading: StateFlow<Boolean> = _isLoading
-	private val _isHistoryLoading = MutableStateFlow(true)
-	val isHistoryLoading: StateFlow<Boolean> = _isHistoryLoading
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading
+    private val _isHistoryLoading = MutableStateFlow(true)
+    val isHistoryLoading: StateFlow<Boolean> = _isHistoryLoading
+
+    private val _showDailyLimitPrompt = MutableStateFlow(false)
+    val showDailyLimitPrompt: StateFlow<Boolean> = _showDailyLimitPrompt
+
+    private val _remainingToday = MutableStateFlow<Int?>(null)
+    val remainingToday: StateFlow<Int?> = _remainingToday
 
 	private val currentUser = FirebaseAuth.getInstance().currentUser
     private var didUpgradeImage = false
@@ -66,10 +74,10 @@ class MessagesViewModel @AssistedInject constructor(
 		_showLoginPrompt.value = false
 	}
 
-	val messages: StateFlow<List<Message>> =
-		if (currentUser != null) {
-			messagesRepository.getMessages(channel.id)
-				.map { list ->
+    val messages: StateFlow<List<Message>> =
+        if (currentUser != null) {
+            messagesRepository.getMessages(channel.id)
+                .map { list ->
 					list.filter { it.message.trim().length > 3 || !it.isBot }
 						.sortedBy { it.createdAt }
 				}
@@ -93,23 +101,25 @@ class MessagesViewModel @AssistedInject constructor(
                     }
                     channelsRepository.addChannel(updated)
 
-						val intro = channel.introScene ?: channel.greeting
+                    val intro = channel.introScene ?: channel.greeting
 
 						val hasIntroMessage = msgList.any {
 							it.sender == "AI" && it.message == intro
 						}
 
-						if (!hasIntroMessage && intro.isNotBlank()) {
-							sendMessage(intro, "AI")
-						}
+                    if (!hasIntroMessage && intro.isNotBlank()) {
+                        sendMessage(intro, "AI")
+                    }
 
-					}
-				}
-				.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-		} else {
-			Log.d("MessagesViewModel", "🚫 Skipping message fetch: Firebase user is null")
-			MutableStateFlow(emptyList())
-		}
+                    recalcRemaining()
+
+                }
+                }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        } else {
+            Log.d("MessagesViewModel", "🚫 Skipping message fetch: Firebase user is null")
+            MutableStateFlow(emptyList())
+        }
 
 	private val events = MutableStateFlow<MessagesEvent>(MessagesEvent.Nothing)
 
@@ -122,7 +132,7 @@ class MessagesViewModel @AssistedInject constructor(
 					return@flow
 				}
 
-				_isLoading.value = true
+        _isLoading.value = true
 
 				try {
 					val response = model.generateContent(event.message)
@@ -149,54 +159,84 @@ class MessagesViewModel @AssistedInject constructor(
 	fun handleEvents(messagesEvent: MessagesEvent) {
 		// Only save actual user input (not prompt-wrapped message)
 		if (messagesEvent is MessagesEvent.SendMessage && messagesEvent.sender != "AI") {
-			if (!ChatLimitManager.canChat(appContext, maxLimit = remoteConfigManager.getMessageLimit())) {
-				requestLogin()
-				return
-			}
-			viewModelScope.launch {
-				val cleanMessage = messagesEvent.message
-					.takeIf { !it.contains("You are") } ?: return@launch
-				sendMessage(cleanMessage, messagesEvent.sender)
-			}
+            if (!ChatLimitManager.canChat(appContext, maxLimit = remoteConfigManager.getMessageLimit())) {
+                requestLogin()
+                return
+            }
+            // Enforce daily limit for logged-in users (non-subscribed)
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            val isSubscribed = SubscriptionManager.isSubscribedNow(appContext)
+            if (!isSubscribed && uid != null && FirebaseAuth.getInstance().currentUser?.isAnonymous == false) {
+                val baseDaily = remoteConfigManager.getDailyMessageLimit().coerceAtLeast(0)
+                if (!DailyLimitManager.canChat(appContext, uid, baseDaily)) {
+                    _showDailyLimitPrompt.value = true
+                    return
+                }
+            }
+            viewModelScope.launch {
+                val cleanMessage = messagesEvent.message
+                    .takeIf { !it.contains("You are") } ?: return@launch
+                sendMessage(cleanMessage, messagesEvent.sender)
+            }
 		}
 		events.value = messagesEvent
 	}
 
 	fun sendUserMessage(userMessage: String) {
-		if (!ChatLimitManager.canChat(
-				appContext,
-				maxLimit = remoteConfigManager.getMessageLimit()
-			)
-		) {
-			requestLogin()
-			return
-		}
+        if (!ChatLimitManager.canChat(
+                appContext,
+                maxLimit = remoteConfigManager.getMessageLimit()
+            )
+        ) {
+            requestLogin()
+            return
+        }
+
+        // Enforce daily limit for logged-in (non-subscribed).
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val isSubscribed = SubscriptionManager.isSubscribedNow(appContext)
+        if (!isSubscribed && uid != null && FirebaseAuth.getInstance().currentUser?.isAnonymous == false) {
+            val baseDaily = remoteConfigManager.getDailyMessageLimit().coerceAtLeast(0)
+            if (!DailyLimitManager.canChat(appContext, uid, baseDaily)) {
+                _showDailyLimitPrompt.value = true
+                return
+            }
+        }
 
 		_isLoading.value = true
 
 		// ✅ Inject catchphrase (25% chance) if available
 		val phrase = channel.catchphrases?.takeIf { it.isNotEmpty() }?.random()
-		val injectedMessage = if (phrase != null && (0..100).random() < 25) {
-			"$phrase\n\n$userMessage"
-		} else {
-			userMessage
-		}
+        val injectedMessage = if (phrase != null && (0..100).random() < 25) {
+            "$phrase\n\n$userMessage"
+        } else {
+            userMessage
+        }
 
 		handleEvents(MessagesEvent.SendMessage(injectedMessage, sender = "User"))
 	}
 
 
 	private fun sendMessage(message: String, sender: String) {
-		val isUser = sender != "AI"
-		val isAnonymous = FirebaseAuth.getInstance().currentUser?.isAnonymous == true
+        val isUser = sender != "AI"
+        val isAnonymous = FirebaseAuth.getInstance().currentUser?.isAnonymous == true
 
-		if (isUser && !ChatLimitManager.canChat(appContext, maxLimit = remoteConfigManager.getMessageLimit())) {
-			requestLogin()
-			return
-		}
-		if (isUser && isAnonymous) {
-			ChatLimitManager.increment(appContext)
-		}
+        if (isUser && !ChatLimitManager.canChat(appContext, maxLimit = remoteConfigManager.getMessageLimit())) {
+            requestLogin()
+            return
+        }
+        if (isUser && isAnonymous) {
+            ChatLimitManager.increment(appContext)
+        }
+        // Count towards daily limit for logged-in non-subscribed users
+        if (isUser && !isAnonymous) {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            val isSubscribed = SubscriptionManager.isSubscribedNow(appContext)
+            if (!isSubscribed && uid != null) {
+                DailyLimitManager.increment(appContext, uid)
+                recalcRemaining()
+            }
+        }
 
 		viewModelScope.launch {
 			val msg = Message(
@@ -207,12 +247,31 @@ class MessagesViewModel @AssistedInject constructor(
 			)
 			messagesRepository.addMessage(channel.id, msg)
 		}
-	}
+    }
 
-	@AssistedFactory
-	interface Factory {
-		fun create(index: Int, channel: Channel): MessagesViewModel
-	}
+    @AssistedFactory
+    interface Factory {
+        fun create(index: Int, channel: Channel): MessagesViewModel
+    }
+
+    fun dismissDailyLimitPrompt() { _showDailyLimitPrompt.value = false }
+
+    fun grantDailyBonus(amount: Int = 5) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        DailyLimitManager.grantBonus(appContext, uid, amount)
+        _showDailyLimitPrompt.value = false
+        recalcRemaining()
+    }
+
+    private fun recalcRemaining() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val isAnon = FirebaseAuth.getInstance().currentUser?.isAnonymous == true
+        val isSubscribed = SubscriptionManager.isSubscribedNow(appContext)
+        _remainingToday.value = if (uid != null && !isAnon && !isSubscribed) {
+            val baseDaily = remoteConfigManager.getDailyMessageLimit().coerceAtLeast(0)
+            DailyLimitManager.getRemaining(appContext, uid, baseDaily)
+        } else null
+    }
 }
 
 sealed interface MessagesEvent {

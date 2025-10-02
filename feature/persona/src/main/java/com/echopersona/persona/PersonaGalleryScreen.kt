@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.echopersona.persona.design.PersonaCard
+import com.sa.network.chat.core.designsystem.ads.AdBanner
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.model.PersonaGalleryWrapper
 import com.sa.network.chat.core.navigation.AppComposeNavigator
@@ -35,8 +36,6 @@ import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.net.URLEncoder
 import androidx.compose.foundation.lazy.items as lazyItems
-import com.sa.network.chat.core.designsystem.ads.AdBanner
-import com.sa.network.chat.core.designsystem.ads.InterstitialController
 
 @Composable
 fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {

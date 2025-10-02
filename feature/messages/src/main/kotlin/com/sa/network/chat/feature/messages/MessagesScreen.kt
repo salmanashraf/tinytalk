@@ -236,12 +236,8 @@ fun MessageScreen(
 					dense = isCompactHeight,
 					modifier = Modifier
 						.fillMaxWidth()
-						// ✅ Correct inset handling
-						.windowInsetsPadding(
-							WindowInsets.ime
-								.only(WindowInsetsSides.Bottom)
-								.union(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-						)
+						// Keep input above keyboard without duplicating nav bar padding
+						.imePadding()
 				)
 			}
 		}

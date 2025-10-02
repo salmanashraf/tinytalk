@@ -3,6 +3,7 @@ package com.echopersona.persona.design
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -68,16 +69,25 @@ fun ExpandableText(
 }
 
 @Composable
-fun PersonaCard(baseUrl: String, channel: Channel, onClick: () -> Unit) {
-	Card(
-		shape = RoundedCornerShape(16.dp),
-		modifier = Modifier
-			.padding(4.dp)
-			.fillMaxWidth()
-			.height(240.dp)
-			.clickable(onClick = onClick),
-		elevation = CardDefaults.cardElevation(6.dp)
-	) {
+fun PersonaCard(
+    baseUrl: String,
+    channel: Channel,
+    onClick: () -> Unit,
+    onEditClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .padding(4.dp)
+            .fillMaxWidth()
+            .height(240.dp)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = { onLongClick?.invoke() }
+            ),
+        elevation = CardDefaults.cardElevation(6.dp)
+    ) {
 		Column {
 			val url = if (channel.avatarPathLowRes?.startsWith("http") == true) {
 				channel.avatarPathLowRes
@@ -107,6 +117,7 @@ fun PersonaCard(baseUrl: String, channel: Channel, onClick: () -> Unit) {
 							.padding(8.dp)
 							.clip(RoundedCornerShape(12.dp))
 							.background(MaterialTheme.colorScheme.secondaryContainer)
+							.clickable(enabled = onEditClick != null) { onEditClick?.invoke() }
 					) {
 						Icon(
 							imageVector = Icons.Filled.Edit,

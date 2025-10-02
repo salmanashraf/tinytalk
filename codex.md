@@ -169,7 +169,10 @@ If you want me to start with any item above, just say the word (e.g., “fix the
     - Adds a `Mine` category/tab (shown when user is logged in). Refreshes when selected.
     - "All" now includes user's personas merged with gallery, de-duped by id.
     - Empty-state for "Mine": shows message and a button to open `create_persona`.
-    - Clicking a `Mine` card navigates to `edit_persona/{id}`; others still open messages.
+    - Long-press a `Mine` card to open an action dialog with Edit and Delete. Delete shows a confirmation dialog and a snackbar on success.
+  - Clicking any card opens chat; for `Mine`, an edit badge appears on the image. Tapping the badge opens `edit_persona/{id}`.
+  - `feature/persona/.../design/PersonaCard.kt`
+    - Added optional `onEditClick` and `onLongClick` (uses `combinedClickable`) for edit badge and long-press actions.
 
 - Edit/Delete
   - New route `edit_persona/{id}` handled in `AIChatNavHost`.
@@ -225,3 +228,8 @@ Permissions note (Realtime Database)
   - Guarded `AsyncImage` to prevent crashes on null models (PersonaCard, ChannelItem).
   - Consumed host insets and corrected bottom bar insets to prevent content underlap.
   - Compact search bar in gallery; kept bottom bar default height to respect system insets.
+- Messages header visibility
+  - `AIChatNavHost` switches to `TopAppBarDefaults.pinnedScrollBehavior()` and restores `contentWindowInsets = WindowInsets.safeDrawing` so the top app bar is always visible on Messages and other screens (no hide-on-scroll).
+
+- Greeting for new personas
+  - `CreatePersonaScreen` now navigates to Messages with a formatted greeting: "Hi! I'm <name>.\n\n<description>". `MessagesViewModel` auto-sends this as the first AI message when opening a new chat.

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -85,8 +86,8 @@ fun AIChatNavHost(
 	val tabs = if (isLoggedIn) listOf(BottomTab.Gallery, BottomTab.Channels, BottomTab.Create) else listOf(BottomTab.Gallery, BottomTab.Channels)
 	val navBackStackEntry by navController.currentBackStackEntryAsState()
 	val currentRoute = navBackStackEntry?.destination?.route
-	val currentDestination = navBackStackEntry?.destination
-	val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val currentDestination = navBackStackEntry?.destination
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val context = LocalContext.current
 
     val tabRoutes = if (isLoggedIn) listOf(BottomTab.Gallery.route, BottomTab.Channels.route, BottomTab.Create.route) else listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
@@ -219,9 +220,14 @@ fun AIChatNavHost(
 					}
 				}
 			}
-		}, contentWindowInsets = WindowInsets(0)
+		}, contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+        ) {
 			NavHost(
             navController = navController,
             startDestination = "splash",

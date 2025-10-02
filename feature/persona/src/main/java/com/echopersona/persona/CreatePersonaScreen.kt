@@ -344,7 +344,7 @@ fun CreatePersonaScreen(
                                 id = finalPersona.id,
                                 name = finalPersona.name,
                                 description = finalPersona.description,
-                                greeting = finalPersona.greeting,
+                                greeting = "Hi! I'm ${finalPersona.name}.\n\n${finalPersona.description}",
                                 avatarPath = finalPersona.avatarUrl,
                                 avatarPathLowRes = finalPersona.avatarUrl,
                                 category = "Mine"

@@ -5,9 +5,12 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -15,6 +18,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,6 +89,9 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
         }
     }
 
+    var longPressed by remember { mutableStateOf<Channel?>(null) }
+    var confirmDelete by remember { mutableStateOf<Channel?>(null) }
+
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = searchQuery,
@@ -131,20 +139,72 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
                 }
             }
             items(filteredList) { channel ->
-                PersonaCard(viewModel.firebaseBaseUrl, channel = channel) {
-                    if (selectedCategory == "Mine") {
-                        navigator.navigate("edit_persona/${channel.id}")
-                    } else {
-                        val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
-                        val route = "messages/0/$encoded"
-                        navigator.navigate(route)
-                    }
+                val openChat: () -> Unit = {
+                    val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
+                    val route = "messages/0/$encoded"
+                    navigator.navigate(route)
                 }
+                val editClick: (() -> Unit)? = if (selectedCategory == "Mine") {
+                    { navigator.navigate("edit_persona/${channel.id}") }
+                } else null
+
+                PersonaCard(
+                    baseUrl = viewModel.firebaseBaseUrl,
+                    channel = channel,
+                    onClick = openChat,
+                    onEditClick = editClick,
+                    onLongClick = if (selectedCategory == "Mine") {
+                        { longPressed = channel }
+                    } else null
+                )
             }
         }
 
         // Ad banner at bottom (hidden if subscribed)
         AdBanner(modifier = Modifier.fillMaxWidth())
+    }
+
+    // Action dialog on long-press
+    longPressed?.let { ch ->
+        AlertDialog(
+            onDismissRequest = { longPressed = null },
+            title = { Text("Choose action") },
+            confirmButton = {
+                TextButton(onClick = {
+                    longPressed = null
+                    navigator.navigate("edit_persona/${ch.id}")
+                }) { Text("Edit") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { longPressed = null }) { Text("Cancel") }
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = {
+                        longPressed = null
+                        confirmDelete = ch
+                    }) { Text("Delete") }
+                }
+            },
+            text = { Text("Edit or delete this persona?") }
+        )
+    }
+
+    // Confirm delete dialog
+    confirmDelete?.let { ch ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Delete Persona?") },
+            text = { Text("This will permanently remove ${ch.name}.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    viewModel.deletePersona(ch.id)
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 }
 

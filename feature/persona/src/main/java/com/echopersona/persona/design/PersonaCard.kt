@@ -1,8 +1,11 @@
 package com.echopersona.persona.design
 
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +16,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,11 +26,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import com.echopersona.persona.BuildConfig
 import com.sa.network.chat.core.model.Channel
 
@@ -80,17 +87,36 @@ fun PersonaCard(baseUrl: String, channel: Channel, onClick: () -> Unit) {
 				baseUrl + path + BuildConfig.IMAGE_EXTENSION
 			}
 
-			AsyncImage(
-				model =url,
-				contentDescription = channel.name,
-				contentScale = ContentScale.Crop,
-				modifier = Modifier
-					.height(140.dp)
-					.fillMaxWidth()
-					.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
-				placeholder = painterResource(com.echopersona.chat.core.designsystem.R.drawable.placeholder),
-				error = painterResource(com.echopersona.chat.core.designsystem.R.drawable.placeholder)
-			)
+
+			Box {
+				AsyncImage(
+					model = url,
+					contentDescription = channel.name,
+					contentScale = ContentScale.Crop,
+					modifier = Modifier
+						.height(140.dp)
+						.fillMaxWidth()
+						.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+					placeholder = painterResource(com.echopersona.chat.core.designsystem.R.drawable.placeholder),
+					error = painterResource(com.echopersona.chat.core.designsystem.R.drawable.placeholder)
+				)
+				if (channel.category == "Mine") {
+					Box(
+						modifier = Modifier
+							.align(Alignment.BottomEnd)
+							.padding(8.dp)
+							.clip(RoundedCornerShape(12.dp))
+							.background(MaterialTheme.colorScheme.secondaryContainer)
+					) {
+						Icon(
+							imageVector = Icons.Filled.Edit,
+							contentDescription = "Edit",
+							tint = MaterialTheme.colorScheme.onSecondaryContainer,
+							modifier = Modifier.padding(6.dp).size(16.dp)
+						)
+					}
+				}
+			}
 
 			Column(modifier = Modifier.padding(12.dp)) {
 				Text(

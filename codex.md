@@ -98,3 +98,130 @@ This doc captures what I know about the project and the changes I’m prepared t
 - Add tests for prompt builder and message persistence behavior.
 
 If you want me to start with any item above, just say the word (e.g., “fix the typo” or “add README quickstart”).
+
+---
+
+2025-10-02 — Project Scan Summary
+
+- Modules
+  - `app`: Application and navigation host; sets up AdMob, Firebase Analytics/Crashlytics, subscriptions, and Coil 3 image loader.
+  - `core:data`: Firebase modules (Auth/DB/Config/Storage), repositories for channels/messages, SubscriptionManager, ChatLimitManager, DI modules.
+  - `core:model`: Core models (`Channel`, `Message`, `Persona`, `MessagesArgs`).
+  - `core:navigation`: Compose navigation abstraction and DI bindings.
+  - `core:network`: Dispatchers and network DI wiring.
+  - `feature:persona`: Gallery and creation flows; resolves Firebase Storage paths to URLs lazily.
+  - `feature:channels`: Channels list with avatars, last-used time, and ad banner.
+  - `feature:messages`: Message UI + VM; persists to RTDB, generates AI via Firebase AI (Gemini 2.5).
+  - `feature:auth`: Sign-in, profile, settings, terms; integrates billing checks.
+
+- Key libraries/versions
+  - Kotlin `2.2.20`, AGP `8.12.3`, Compose BOM `2025.09.00`.
+  - Hilt `2.57.1`, Coroutines `1.10.2`, Serialization `1.9.0`.
+  - Firebase BOM `34.2.0` (Auth, Analytics, Crashlytics, Remote Config, Storage, Realtime DB, AI).
+  - Coil 3.3 (compose + okhttp), Google Mobile Ads `24.6.0`, Billing `8.0.0`.
+
+- Navigation & insets
+  - `AIChatNavHost` uses `contentWindowInsets = WindowInsets.safeDrawing`, and content calls `.consumeWindowInsets(innerPadding)`.
+  - Bottom `NavigationBar` uses `NavigationBarDefaults.windowInsets` (no custom height) to avoid overlap with system navigation.
+  - Messages screen avoids root `.navigationBarsPadding()` to prevent double bottom insets.
+
+- Images
+  - Firebase Storage paths are resolved per-screen; `AsyncImage` calls are guarded to avoid null models and Coil `NullRequestDataException`.
+
+- Ads/Billing
+  - AdMob initialized with test device handling; banner/interstitial wired in UI.
+  - SubscriptionManager initialized with SKUs from secrets; free cap enforced by `ChatLimitManager` and prompts.
+
+- Recent fixes (same date)
+
+2025-10-02 — New Tab: Create Persona
+
+- Navigation
+  - Added a third bottom tab: `Create` (route: `create_persona`) with plus icon.
+  - File: `app/src/main/java/com/echopersona/chat/navigation/AIChatNavHost.kt`
+    - Extended `BottomTab` sealed class with `Create` and `Icons.Filled.Add`.
+    - Included `Create` in `tabs` and `tabRoutes` only when a non-anonymous user is logged in.
+    - Added route composable to show `CreatePersonaScreen` with an `onUpgradeClick` that navigates to `settings`.
+    - Guarded route to redirect to `login` if somehow accessed while not logged in.
+
+- ViewModel (shim)
+  - File: `feature/persona/src/main/java/com/echopersona/persona/CreatePersonaViewModel.kt`
+  - Added a minimal `@HiltViewModel` to support `CreatePersonaScreen`:
+    - `canCreate: StateFlow<Boolean?>` initialized to `true` via `checkCap()`.
+    - `save(channel: Channel)` delegates to `ChannelsRepository.addChannel(channel)`.
+  - Rationale: Ensure the screen composes without missing DI and save persists to user channels.
+  - Note: Current `CreatePersonaScreen` signature only accepts `navigator`; the tab calls it without `onUpgradeClick`.
+
+2025-10-02 — Personas: Persistence + Gallery “Mine” tab
+
+- Persistence
+  - `core/data/.../PersonaRepositoryImpl.kt` now uses Firebase Realtime Database:
+    - Save to `user_personas/{uid}/{personaId}`.
+    - Load all personas for the current user.
+
+- ViewModel
+  - `feature/persona/.../PersonaViewModel.kt`
+    - Added `myChannels: StateFlow<List<Channel>>` and `loadMine()` which converts saved `Persona` to `Channel` with category `"Mine"`.
+    - Calls `loadMine()` after saving to refresh state.
+
+- Gallery
+  - `feature/persona/.../PersonaGalleryScreen.kt`
+    - Adds a `Mine` category/tab (shown when user is logged in). Refreshes when selected.
+    - "All" now includes user's personas merged with gallery, de-duped by id.
+    - Empty-state for "Mine": shows message and a button to open `create_persona`.
+    - Clicking a `Mine` card navigates to `edit_persona/{id}`; others still open messages.
+
+- Edit/Delete
+  - New route `edit_persona/{id}` handled in `AIChatNavHost`.
+  - `CreatePersonaScreen` accepts optional `personaId`; pre-fills fields and shows Delete button.
+  - `PersonaRepository` now supports `getPersona(id)` and `deletePersona(id)`.
+
+Permissions note (Realtime Database)
+- New paths used: `user_personas/{uid}/{personaId}`.
+- Add Firebase RTDB rules to allow per-user read/write:
+  "rules": {
+    "user_personas": {"$uid": {".read": "auth != null && auth.uid == $uid", ".write": "auth != null && auth.uid == $uid"}},
+    "channels": {"$uid": {".read": "auth != null && auth.uid == $uid", ".write": "auth != null && auth.uid == $uid"}},
+    "messages": {"$uid": {".read": "auth != null && auth.uid == $uid", ".write": "auth != null && auth.uid == $uid"}}
+  }
+- Repository now catches permission errors and logs them, returning an empty list on read failures.
+
+2025-10-02 — Create Persona UI refresh
+
+- Screen: `feature/persona/.../CreatePersonaScreen.kt`
+  - Implemented simple, Character.ai-style creator:
+    - Avatar picker (photo picker) with circular preview and edit badge.
+    - Name field with 20-char counter; Description with 750-char counter.
+    - Suggestion chips in a single horizontally scrollable row; tapping inserts a section header and focuses the description field.
+      - Chips: Gender, Setting, Bio, Family & Friends, Opinions, Hopes & Goals, Species, Appearance, Background & Love, Ability & Power, Interests.
+    - “Upgrade” text link to settings; “Default for all chats” checkbox.
+    - Save button disabled until valid; shows progress while saving.
+  - On save:
+    - Optional upload of avatar to `user_avatars/{uid}/{personaId}.jpg` (Firebase Storage) and use its download URL.
+    - Persist persona to RTDB via `PersonaViewModel.savePersona` (which calls repository).
+    - Navigate to messages with a Channel created from the persona; category set to `Mine`.
+
+- Storage Rules Required (add alongside existing rules)
+  - Allow users to write/read only their own avatars under `user_avatars/{uid}/...`:
+    rules_version = '2';
+    service firebase.storage {
+      match /b/{bucket}/o {
+        match /user_avatars/{uid}/{allPaths=**} {
+          allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    }
+
+2025-10-02 — UX polish and login-state tab fix
+
+- Create tab visibility
+  - `AIChatNavHost` now observes `FirebaseAuth` via `AuthStateListener` to recompute `isLoggedIn`. This ensures the Create tab appears immediately after sign-in.
+
+- PersonaCard
+  - Shows a small Edit badge on cards with `category == "Mine"`.
+
+- Delete confirmation
+  - `CreatePersonaScreen` adds a confirmation dialog before deleting a persona.
+    }
+  - Guarded `AsyncImage` to prevent crashes on null models (PersonaCard, ChannelItem).
+  - Consumed host insets and corrected bottom bar insets to prevent content underlap.
+  - Compact search bar in gallery; kept bottom bar default height to respect system insets.

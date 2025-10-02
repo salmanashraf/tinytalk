@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.FilterChip
@@ -45,20 +46,41 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
     var searchQuery by remember { mutableStateOf("") }
     val viewModel: PersonaViewModel = hiltViewModel()
     val channels by viewModel.channels.collectAsState()
+    val myChannels by viewModel.myChannels.collectAsState()
 
-    // Trigger once to load & resolve URLs
+    // Trigger once to load & resolve URLs and user's personas
     LaunchedEffect(Unit) {
         viewModel.loadChannels(fullList)
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (user != null && !user.isAnonymous) {
+            viewModel.loadMine()
+        }
     }
 
-    val categories = remember(fullList) {
-        listOf("All") + fullList.map { it.category }.distinct()
+    // Refresh Mine when the tab is selected
+    LaunchedEffect(selectedCategory) {
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (selectedCategory == "Mine" && user != null && !user.isAnonymous) {
+            viewModel.loadMine()
+        }
     }
 
-    val filteredList = remember(channels, selectedCategory, searchQuery) {
-        channels.filter {
-            (selectedCategory == "All" || it.category == selectedCategory) &&
-                    (it.name.contains(searchQuery, true) || it.description.contains(searchQuery, true))
+    val categories = remember(fullList, myChannels, selectedCategory) {
+        val base = mutableListOf("All")
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (user != null && !user.isAnonymous) base.add("Mine")
+        base + fullList.map { it.category }.distinct()
+    }
+
+    val filteredList = remember(channels, myChannels, selectedCategory, searchQuery) {
+        val base = when (selectedCategory) {
+            "Mine" -> myChannels
+            // Include user's personas in "All" as well
+            "All" -> (channels + myChannels).distinctBy { it.id }
+            else -> channels.filter { it.category == selectedCategory }
+        }
+        base.filter {
+            it.name.contains(searchQuery, true) || it.description.contains(searchQuery, true)
         }
     }
 
@@ -95,11 +117,28 @@ fun PersonaGalleryScreen(navigator: AppComposeNavigator<String>) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (selectedCategory == "Mine" && filteredList.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)) {
+                        Text("No personas yet")
+                        androidx.compose.material3.Button(onClick = { navigator.navigate("create_persona") },
+                            modifier = Modifier.padding(top = 8.dp)) {
+                            Text("Create Persona")
+                        }
+                    }
+                }
+            }
             items(filteredList) { channel ->
                 PersonaCard(viewModel.firebaseBaseUrl, channel = channel) {
-                    val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
-                    val route = "messages/0/$encoded"
-                    navigator.navigate(route)
+                    if (selectedCategory == "Mine") {
+                        navigator.navigate("edit_persona/${channel.id}")
+                    } else {
+                        val encoded = URLEncoder.encode(Json.encodeToString(Channel.serializer(), channel), "UTF-8")
+                        val route = "messages/0/$encoded"
+                        navigator.navigate(route)
+                    }
                 }
             }
         }

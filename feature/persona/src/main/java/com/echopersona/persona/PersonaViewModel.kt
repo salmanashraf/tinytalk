@@ -21,7 +21,11 @@ class PersonaViewModel @Inject constructor(
 
     private val _channels = MutableStateFlow<List<Channel>>(emptyList())
     val channels: StateFlow<List<Channel>> = _channels
+    private val _myChannels = MutableStateFlow<List<Channel>>(emptyList())
+    val myChannels: StateFlow<List<Channel>> = _myChannels
     val firebaseBaseUrl: String get() = remoteConfigManager.getFirebaseUrl()
+    private val _editing = MutableStateFlow<Persona?>(null)
+    val editing: StateFlow<Persona?> = _editing
 
 
 //    fun loadChannels(rawChannels: List<Channel>) {
@@ -39,11 +43,43 @@ class PersonaViewModel @Inject constructor(
         _channels.value = normalized
     }
 
+    fun loadMine() {
+        viewModelScope.launch {
+            val mine = repository.getAllPersonas()
+            val mineAsChannels = mine.map { p ->
+                Channel(
+                    id = p.id,
+                    name = p.name,
+                    description = p.description,
+                    greeting = p.greeting,
+                    personality = p.personality,
+                    avatarPath = p.avatarUrl,
+                    avatarPathLowRes = p.avatarUrl,
+                    category = "Mine"
+                )
+            }
+            _myChannels.value = mineAsChannels
+        }
+    }
+
+    fun loadPersona(personaId: String) {
+        viewModelScope.launch {
+            _editing.value = repository.getPersona(personaId)
+        }
+    }
+
+    fun deletePersona(personaId: String) {
+        viewModelScope.launch {
+            repository.deletePersona(personaId)
+            loadMine()
+        }
+    }
 
 
     fun savePersona(persona: Persona) {
         viewModelScope.launch {
             repository.savePersona(persona)
+            loadMine()
         }
     }
 }

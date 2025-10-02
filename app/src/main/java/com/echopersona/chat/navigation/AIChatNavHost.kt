@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import com.sa.network.chat.core.model.Channel
+import com.google.firebase.auth.FirebaseAuth
 import com.sa.network.chat.core.navigation.AppComposeNavigator
 import com.sa.network.chat.feature.messages.MessageScreen
 import kotlinx.serialization.json.Json
@@ -61,6 +64,7 @@ import java.net.URLEncoder
 sealed class BottomTab(val route: String, val label: String, val icon: ImageVector) {
 	object Gallery : BottomTab("persona_gallery", "Explore", Icons.Filled.Explore)
 	object Channels : BottomTab("channels", "Chats", Icons.AutoMirrored.Filled.Chat)
+	object Create : BottomTab("create_persona", "Create", Icons.Filled.Add)
 }
 
 @Composable
@@ -68,16 +72,27 @@ fun AIChatNavHost(
     composeNavigator: AppComposeNavigator<String>,
     navController: NavHostController = rememberNavController()
 ) {
-	val tabs = listOf(BottomTab.Gallery, BottomTab.Channels)
+	val auth = FirebaseAuth.getInstance()
+	var isLoggedIn by remember { mutableStateOf(auth.currentUser?.isAnonymous == false) }
+	DisposableEffect(Unit) {
+		val listener = FirebaseAuth.AuthStateListener { fa ->
+			isLoggedIn = fa.currentUser?.isAnonymous == false
+		}
+		auth.addAuthStateListener(listener)
+		onDispose { auth.removeAuthStateListener(listener) }
+	}
+
+	val tabs = if (isLoggedIn) listOf(BottomTab.Gallery, BottomTab.Channels, BottomTab.Create) else listOf(BottomTab.Gallery, BottomTab.Channels)
 	val navBackStackEntry by navController.currentBackStackEntryAsState()
 	val currentRoute = navBackStackEntry?.destination?.route
 	val currentDestination = navBackStackEntry?.destination
 	val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val context = LocalContext.current
 
-    val tabRoutes = listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
+    val tabRoutes = if (isLoggedIn) listOf(BottomTab.Gallery.route, BottomTab.Channels.route, BottomTab.Create.route) else listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
     val messagesPattern = "messages/{index}/{channel}"
-    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern) // show top bar here too
+    val editPersonaPattern = "edit_persona/{id}"
+    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern, editPersonaPattern)
 
 	val isTabRoute = currentRoute in tabRoutes
 	val shouldShowTopBar = currentRoute in topBarRoutes
@@ -101,6 +116,8 @@ fun AIChatNavHost(
         "settings" -> "Settings"
         "profile" -> "Profile"
         "login" -> "Sign in"
+        BottomTab.Create.route -> "Create Persona"
+        editPersonaPattern -> "Edit Persona"
         messagesPattern -> messageChannelName ?: "Chat"
         else -> "Echo Persona"
     }
@@ -231,6 +248,18 @@ fun AIChatNavHost(
 					)
 				}
 
+				if (tabs.contains(BottomTab.Create)) {
+					composable(BottomTab.Create.route) {
+						if (!isLoggedIn) {
+							navController.navigate("login")
+						} else {
+							com.echopersona.persona.CreatePersonaScreen(
+								navigator = composeNavigator
+							)
+						}
+					}
+				}
+
 				composable(
 					"messages/{index}/{channel}",
 					arguments = listOf(
@@ -289,6 +318,19 @@ fun AIChatNavHost(
 
 				composable("terms") {
 					TermsScreen()
+				}
+
+				composable(
+					route = editPersonaPattern,
+					arguments = listOf(
+						navArgument("id") { type = NavType.StringType }
+					)
+				) { backStackEntry ->
+					val id = backStackEntry.arguments?.getString("id")
+					com.echopersona.persona.CreatePersonaScreen(
+						navigator = composeNavigator,
+						personaId = id
+					)
 				}
 
 

@@ -67,6 +67,10 @@ import kotlinx.serialization.json.Json
 import java.net.URLEncoder
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
 
 @Composable
 fun CreatePersonaScreen(
@@ -326,14 +330,19 @@ fun CreatePersonaScreen(
                             )
                             avatarUri?.let { uri ->
                                 val path = "user_avatars/$uid/${persona.id}.jpg"
-                                val upload = com.google.firebase.Firebase.storage.reference.child(path).putFile(uri)
+                                val upload = Firebase.storage.reference.child(path).putFile(uri)
                                 upload.await()
-                                avatarUrl = com.google.firebase.Firebase.storage.reference.child(path).downloadUrl.await().toString()
+                                avatarUrl = Firebase.storage.reference.child(path).downloadUrl.await().toString()
                             }
 
                             val finalPersona = persona.copy(avatarUrl = avatarUrl ?: persona.avatarUrl)
                             viewModel.savePersona(finalPersona)
-
+                            kotlin.runCatching {
+                                Firebase.analytics.logEvent(FirebaseAnalytics.Event.JOIN_GROUP) {
+                                    param(FirebaseAnalytics.Param.CHARACTER, persona.name)
+                                    param(FirebaseAnalytics.Param.SCREEN_CLASS, "SavePersona")
+                                }
+                            }
                             if (defaultForAll) {
                                 val prefs = context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
                                 prefs.edit().putString("default_persona_id", finalPersona.id).apply()

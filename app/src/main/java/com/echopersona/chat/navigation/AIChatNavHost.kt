@@ -128,6 +128,7 @@ fun AIChatNavHost(
 		val screenName = when (currentRoute) {
 			BottomTab.Gallery.route -> "PersonaGallery"
 			BottomTab.Channels.route -> "Channels"
+			BottomTab.Create.route -> "CreatePersona"
 			"settings" -> "Settings"
 			"terms" -> "Terms"
 			"login" -> "Login"

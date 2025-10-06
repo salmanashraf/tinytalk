@@ -7,6 +7,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.sa.chat.core.data.BuildConfig
 import com.sa.chat.core.data.billing.SubscriptionManager
 
 /** Simple Rewarded Ad controller: loads and shows a rewarded ad, invoking a callback on reward. */
@@ -15,12 +16,11 @@ class RewardedController(private val context: Context) {
     private var loading = false
 
     private val adsEnabled: Boolean by lazy { true }
-    private val adUnitId: String by lazy { "ca-app-pub-3940256099942544/5224354917" }
 
     fun preload() {
         if (loading || !adsEnabled) return
         loading = true
-        RewardedAd.load(context, adUnitId, AdRequest.Builder().build(), object: RewardedAdLoadCallback() {
+        RewardedAd.load(context, BuildConfig.ADMOB_REWARD_UNIT_ID, AdRequest.Builder().build(), object: RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) {
                 loading = false
                 rewardedAd = ad

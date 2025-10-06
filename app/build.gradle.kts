@@ -99,13 +99,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtimeKtx)
 
-    // Ads (AdMob)
-    implementation(libs.play.services.ads)
-
-    // Firebase Analytics + Crashlytics
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.analytics)
-    implementation(libs.firebase.crashlytics)
 
 }
 

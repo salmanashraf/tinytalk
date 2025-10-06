@@ -33,11 +33,17 @@ dependencies {
     // image loading
   api(libs.coil.compose)
 
-  // AdMob SDK for banner composable
-  implementation(libs.play.services.ads)
-
   // Read subscription state in UI (visibility)
   api(projects.core.data)
+
+
+  // Ads (AdMob)
+  api(libs.play.services.ads)
+
+  // Firebase Analytics + Crashlytics
+  api(platform(libs.firebase.bom))
+  api(libs.firebase.analytics)
+  api(libs.firebase.crashlytics)
 }
 
 secrets {

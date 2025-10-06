@@ -139,11 +139,11 @@ class MessagesViewModel @AssistedInject constructor(
 					val reply = response.text ?: "⚠️ No response"
 					sendMessage(reply, "AI")
 					emit(reply)
-				} catch (e: PromptBlockedException) {
+				} catch (_: PromptBlockedException) {
 					val blockedMsg = "⚠️ That message wasn't allowed. Please try rephrasing."
 					sendMessage(blockedMsg, "AI")
 					emit(blockedMsg)
-				} catch (e: FirebaseAIException) {
+				} catch (_: FirebaseAIException) {
 					val fallback = "⚠️ Something went wrong. Try again later."
 					sendMessage(fallback, "AI")
 					emit(fallback)
@@ -217,7 +217,7 @@ class MessagesViewModel @AssistedInject constructor(
 	}
 
 
-	private fun sendMessage(message: String, sender: String) {
+    private fun sendMessage(message: String, sender: String) {
         val isUser = sender != "AI"
         val isAnonymous = FirebaseAuth.getInstance().currentUser?.isAnonymous == true
 
@@ -238,15 +238,28 @@ class MessagesViewModel @AssistedInject constructor(
             }
         }
 
-		viewModelScope.launch {
-			val msg = Message(
-				id = UUID.randomUUID().toString(),
-				message = message,
-				sender = sender,
-				createdAt = System.currentTimeMillis()
-			)
-			messagesRepository.addMessage(channel.id, msg)
-		}
+        viewModelScope.launch {
+            // Build tags: premium/free status, sender type, and any #hashtags in message
+            val isSubscribed = SubscriptionManager.isSubscribedNow(appContext)
+            val baseTags = mutableListOf<String>()
+            baseTags += if (isSubscribed) "premium" else "free"
+            baseTags += if (sender.equals("AI", ignoreCase = true)) "ai" else "user"
+
+            // Extract hashtags like #tag123 from the message text
+            val hashRegex = Regex("#(\\w+)")
+            hashRegex.findAll(message).map { it.groupValues[1].lowercase() }.forEach { t ->
+                if (t.isNotBlank()) baseTags += "#${'$'}t"
+            }
+
+            val msg = Message(
+                id = UUID.randomUUID().toString(),
+                message = message,
+                sender = sender,
+                createdAt = System.currentTimeMillis(),
+                tags = baseTags.distinct()
+            )
+            messagesRepository.addMessage(channel.id, msg)
+        }
     }
 
     @AssistedFactory
@@ -286,5 +299,5 @@ private fun parseFirebaseStoragePath(downloadUrl: String): String? {
     val start = idx + marker.length
     val end = downloadUrl.indexOf('?', start).let { if (it == -1) downloadUrl.length else it }
     val encoded = downloadUrl.substring(start, end)
-    return kotlin.runCatching { java.net.URLDecoder.decode(encoded, "UTF-8") }.getOrNull()
+    return runCatching { java.net.URLDecoder.decode(encoded, "UTF-8") }.getOrNull()
 }

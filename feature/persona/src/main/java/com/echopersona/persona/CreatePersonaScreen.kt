@@ -71,6 +71,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
+import com.sa.chat.core.data.billing.SubscriptionManager
 
 @Composable
 fun CreatePersonaScreen(
@@ -275,7 +276,7 @@ fun CreatePersonaScreen(
                                 }
                             } else {
                                 // Insert a new section header with a blank line separation if there is existing text
-                                val sep = if (current.isBlank()) "" else "\n\n"
+                                val sep = if (current.isBlank()) "" else "\n"
                                 newText = (current + sep + snippet)
                                 if (newText.length > descriptionLimit) newText = newText.take(descriptionLimit)
                                 newCursor = newText.length
@@ -316,6 +317,14 @@ fun CreatePersonaScreen(
                     scope.launch {
                         isSaving = true
                         try {
+                            // Enforce persona creation cap for free users (max 5)
+                            val isSubscribed = SubscriptionManager.isSubscribedNow(context)
+                            val existing = viewModel.getPersonaCount()
+                            if (!isSubscribed && existing >= 5) {
+                                snackbarHostState.showSnackbar("Free users can create up to 5 personas. Upgrade for unlimited.")
+                                navigator.navigate("settings")
+                                return@launch
+                            }
                             // Build Persona and optional avatar upload
                             var avatarUrl: String? = null
                             val uid = user.uid

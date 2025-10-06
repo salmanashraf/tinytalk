@@ -82,4 +82,8 @@ class PersonaViewModel @Inject constructor(
             loadMine()
         }
     }
+
+    suspend fun getPersonaCount(): Int {
+        return try { repository.getAllPersonas().size } catch (_: Exception) { 0 }
+    }
 }

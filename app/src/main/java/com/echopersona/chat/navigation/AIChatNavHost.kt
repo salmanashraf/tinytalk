@@ -83,14 +83,14 @@ fun AIChatNavHost(
 		onDispose { auth.removeAuthStateListener(listener) }
 	}
 
-	val tabs = if (isLoggedIn) listOf(BottomTab.Gallery, BottomTab.Channels, BottomTab.Create) else listOf(BottomTab.Gallery, BottomTab.Channels)
+	val tabs = if (isLoggedIn) listOf(BottomTab.Gallery, BottomTab.Create, BottomTab.Channels) else listOf(BottomTab.Gallery, BottomTab.Channels)
 	val navBackStackEntry by navController.currentBackStackEntryAsState()
 	val currentRoute = navBackStackEntry?.destination?.route
     val currentDestination = navBackStackEntry?.destination
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val context = LocalContext.current
 
-    val tabRoutes = if (isLoggedIn) listOf(BottomTab.Gallery.route, BottomTab.Channels.route, BottomTab.Create.route) else listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
+    val tabRoutes = if (isLoggedIn) listOf(BottomTab.Gallery.route, BottomTab.Create.route, BottomTab.Channels.route) else listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
     val messagesPattern = "messages/{index}/{channel}"
     val editPersonaPattern = "edit_persona/{id}"
     val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern, editPersonaPattern)

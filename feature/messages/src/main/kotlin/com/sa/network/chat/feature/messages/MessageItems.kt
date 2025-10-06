@@ -1,7 +1,5 @@
 package com.sa.network.chat.feature.messages
 
-import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -26,18 +24,16 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.sa.network.chat.core.designsystem.theme.AIChatTheme
-import com.sa.network.chat.core.model.Channel
-import com.sa.network.chat.core.model.Message
 import com.echopersona.chat.core.designsystem.R
-import com.echopersona.chat.feature.messages.BuildConfig
+import com.sa.network.chat.core.designsystem.theme.AIChatTheme
+import com.sa.network.chat.core.model.Message
 
 
 @Composable
 internal fun BotMessageItem(
-	message: Message,
-	fontSize: TextUnit = 16.sp,
-	imageUrl: String,
+    message: Message,
+    fontSize: TextUnit = 16.sp,
+    imageUrl: String,
 ) {
 	Box(
 		modifier = Modifier
@@ -45,8 +41,8 @@ internal fun BotMessageItem(
 			.padding(bottom = 12.dp),
 		contentAlignment = Alignment.CenterStart,
 	) {
-		Row {
-        AsyncImage(
+        Row {
+            AsyncImage(
             model = imageUrl,
             contentDescription = "${message.isBot} avatar",
             modifier = Modifier
@@ -60,44 +56,44 @@ internal fun BotMessageItem(
 
 			Spacer(modifier = Modifier.width(8.dp))
 
-			SelectionContainer {
-				Text(
-					text = message.message, // fallback plain text
-					fontSize = fontSize,
-					style = TextStyle(color = Color.White),
-					modifier = Modifier
-						.background(
-							color = AIChatTheme.colors.primary,
-							shape = RoundedCornerShape(12.dp).copy(bottomStart = CornerSize(0.dp)),
-						)
-						.padding(12.dp),
-				)
-			}
+            SelectionContainer {
+                Text(
+                    text = message.message, // fallback plain text
+                    fontSize = fontSize,
+                    style = TextStyle(color = Color.White),
+                    modifier = Modifier
+                        .background(
+                            color = AIChatTheme.colors.primary,
+                            shape = RoundedCornerShape(12.dp).copy(bottomStart = CornerSize(0.dp)),
+                        )
+                        .padding(12.dp),
+                )
+            }
 
-		}
-	}
+        }
+    }
 }
 
 @Composable
 internal fun UserMessageItem(message: Message, fontSize: TextUnit = 16.sp) {
-	Box(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(bottom = 12.dp),
-		contentAlignment = Alignment.CenterEnd,
-	) {
-		SelectionContainer {
-			Text(
-				modifier = Modifier
-					.background(
-						color = AIChatTheme.colors.tertiary,
-						shape = RoundedCornerShape(12.dp).copy(bottomEnd = CornerSize(0.dp)),
-					)
-					.padding(12.dp),
-				text = message.message,
-				fontSize = fontSize,
-				color = Color.White,
-			)
-		}
-	}
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        SelectionContainer {
+            Text(
+                modifier = Modifier
+                    .background(
+                        color = AIChatTheme.colors.tertiary,
+                        shape = RoundedCornerShape(12.dp).copy(bottomEnd = CornerSize(0.dp)),
+                    )
+                    .padding(12.dp),
+                text = message.message,
+                fontSize = fontSize,
+                color = Color.White,
+            )
+        }
+    }
 }

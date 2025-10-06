@@ -4,7 +4,20 @@ import android.net.Uri
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -15,8 +28,25 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +66,9 @@ import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import com.google.firebase.storage.storage
+import com.sa.chat.core.data.billing.SubscriptionManager
 import com.sa.network.chat.core.designsystem.ads.InterstitialController
 import com.sa.network.chat.core.designsystem.ads.RewardedController
-import com.sa.chat.core.data.billing.SubscriptionManager
-import com.google.firebase.auth.FirebaseAuth
 import com.sa.network.chat.core.designsystem.theme.AIChatTheme
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.model.Message
@@ -63,7 +92,8 @@ fun MessageScreen(
 
 	val state = rememberLazyListState()
 	val messages by messagesViewModel.messages.collectAsStateWithLifecycle()
-	val latestResponse by messagesViewModel.latestResponse.collectAsStateWithLifecycle()
+    val latestResponse by messagesViewModel.latestResponse.collectAsStateWithLifecycle()
+    val remainingToday by messagesViewModel.remainingToday.collectAsStateWithLifecycle()
 	var generatedMessage by remember { mutableStateOf("") }
 	val (text, onTextChanged) = remember { mutableStateOf("") }
 	val showLoginPrompt by messagesViewModel.showLoginPrompt.collectAsState()
@@ -182,35 +212,6 @@ fun MessageScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                if (false) {
-
-                // Remaining counter and +5 CTA for logged-in, non-subscribed users
-                val remainingToday by messagesViewModel.remainingToday.collectAsStateWithLifecycle()
-                val isSubscribed = remember { SubscriptionManager.isSubscribedNow(context) }
-                val isLoggedIn = remember { FirebaseAuth.getInstance().currentUser?.isAnonymous == false }
-                if (remainingToday != null && isLoggedIn && !isSubscribed) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${'$'}{remainingToday} messages left today",
-                            style = AIChatTheme.typography.bodySmall
-                        )
-                        TextButton(onClick = {
-                            (context as? android.app.Activity)?.let { act ->
-                                rewarded.show(activity = act, onReward = {
-                                    messagesViewModel.grantDailyBonus(5)
-                                })
-                            }
-                        }) { Text("Get +5") }
-                    }
-                }
-
-                }
                 var sendCount by remember { mutableStateOf(0) }
                 MessageInput(
 					text = text,
@@ -219,17 +220,25 @@ fun MessageScreen(
 						coroutineScope.launch {
 							messagesViewModel.sendUserMessage(message)
 							sendCount += 1
-							(context as? android.app.Activity)?.let { act ->
-								interstitial.maybeShow(act, frequency = 25)
-							}
-							kotlin.runCatching {
-								Firebase.analytics.logEvent("send_message") {
-									param("channel_id", channel.id)
-									param("channel_name", channel.name)
-									param("category", channel.category)
-									param("image_url", channel.avatarPathLowRes.toString())
-								}
-							}
+                            (context as? android.app.Activity)?.let { act ->
+                                // Show more frequently than before (was 25)
+                                interstitial.maybeShow(act, frequency = 5)
+                            }
+                            kotlin.runCatching {
+                                val isSubscribed = SubscriptionManager.isSubscribedNow(context)
+                                val userStatus = if (isSubscribed) "premium" else "free"
+                                val hashRegex = Regex("#(\\w+)")
+                                val tags = hashRegex.findAll(message).map { it.groupValues[1].lowercase() }.toList()
+                                Firebase.analytics.logEvent("send_message") {
+                                    param("channel_id", channel.id)
+                                    param("channel_name", channel.name)
+                                    param("category", channel.category)
+                                    param("image_url", channel.avatarPathLowRes.toString())
+                                    param("user_status", userStatus)
+                                    remainingToday?.let { param("remaining_before", it.toLong()) }
+                                    if (tags.isNotEmpty()) param("tags", tags.joinToString(",").take(100))
+                                }
+                            }
 						}
 						onTextChanged("")
 					},

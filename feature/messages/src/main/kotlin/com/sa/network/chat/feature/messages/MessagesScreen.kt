@@ -76,6 +76,8 @@ import com.sa.network.chat.core.navigation.AppComposeNavigator
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import kotlinx.serialization.json.Json
+import java.net.URLEncoder
 
 @Composable
 fun MessageScreen(
@@ -199,6 +201,13 @@ fun MessageScreen(
 				isLoading = showAnyLoader,
 				fontSize = fontSize.sp,
 				imageUrl = imageUrl,
+				onAvatarClick = {
+					val encoded = URLEncoder.encode(
+						Json.encodeToString(Channel.serializer(), channel),
+						"UTF-8"
+					)
+					navigator.navigate("persona_detail/$encoded")
+				},
 				modifier = Modifier.weight(1f)
 			)
 
@@ -347,6 +356,7 @@ private fun MessageList(
 	isLoading: Boolean,
 	fontSize: TextUnit,
 	imageUrl: String,
+	onAvatarClick: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
 	LazyColumn(
@@ -360,7 +370,7 @@ private fun MessageList(
 			msg.id.ifBlank { "${msg.sender}-${msg.createdAt}" }
 		}) { message ->
 			if (message.isBot) {
-				BotMessageItem(message = message, fontSize = fontSize, imageUrl = imageUrl)
+				BotMessageItem(message = message, fontSize = fontSize, imageUrl = imageUrl, onAvatarClick = onAvatarClick)
 			} else {
 				UserMessageItem(message = message, fontSize = fontSize)
 			}
@@ -376,7 +386,8 @@ private fun MessageList(
 							sender = "AI"
 						),
 						fontSize = fontSize,
-						imageUrl = imageUrl
+						imageUrl = imageUrl,
+						onAvatarClick = onAvatarClick
 					)
 					Spacer(modifier = Modifier.height(8.dp))
 					CircularProgressIndicator(

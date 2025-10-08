@@ -44,6 +44,9 @@ dependencies {
   api(platform(libs.firebase.bom))
   api(libs.firebase.analytics)
   api(libs.firebase.crashlytics)
+
+  //icon
+  api(libs.androidx.compose.material.iconsExtended)
 }
 
 secrets {

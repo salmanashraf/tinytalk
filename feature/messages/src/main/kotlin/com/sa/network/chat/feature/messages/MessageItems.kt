@@ -1,6 +1,7 @@
 package com.sa.network.chat.feature.messages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +35,7 @@ internal fun BotMessageItem(
     message: Message,
     fontSize: TextUnit = 16.sp,
     imageUrl: String,
+    onAvatarClick: () -> Unit,
 ) {
 	Box(
 		modifier = Modifier
@@ -47,7 +49,8 @@ internal fun BotMessageItem(
             contentDescription = "${message.isBot} avatar",
             modifier = Modifier
                 .clip(CircleShape)
-                .size(42.dp),
+                .size(42.dp)
+                .clickable { onAvatarClick() },
             contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
             alignment = Alignment.Center,
             placeholder = painterResource(R.drawable.placeholder),

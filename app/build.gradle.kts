@@ -71,7 +71,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewModelCompose)
     implementation(libs.androidx.compose.material)
-    implementation(libs.androidx.compose.material.iconsExtended)
 
     // Compose Image Loading
     implementation(libs.landscapist.glide)

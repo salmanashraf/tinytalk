@@ -92,8 +92,9 @@ fun AIChatNavHost(
 
     val tabRoutes = if (isLoggedIn) listOf(BottomTab.Gallery.route, BottomTab.Create.route, BottomTab.Channels.route) else listOf(BottomTab.Gallery.route, BottomTab.Channels.route)
     val messagesPattern = "messages/{index}/{channel}"
+    val personaDetailPattern = "persona_detail/{channel}"
     val editPersonaPattern = "edit_persona/{id}"
-    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern, editPersonaPattern)
+    val topBarRoutes = tabRoutes + listOf("settings", "terms", "login", "profile", messagesPattern, editPersonaPattern, personaDetailPattern)
 
 	val isTabRoute = currentRoute in tabRoutes
 	val shouldShowTopBar = currentRoute in topBarRoutes
@@ -101,6 +102,17 @@ fun AIChatNavHost(
 
     // Derive channel name for messages route
     val messageChannelName: String? = if (currentDestination?.route == messagesPattern) {
+        navBackStackEntry?.arguments?.getString("channel")?.let { enc ->
+            kotlin.runCatching {
+                val decoded = URLDecoder.decode(enc, "UTF-8")
+                val ch = Json.decodeFromString(Channel.serializer(), decoded)
+                ch.name
+            }.getOrNull()
+        }
+    } else null
+
+    // Derive name for persona detail route
+    val personaDetailName: String? = if (currentDestination?.route == personaDetailPattern) {
         navBackStackEntry?.arguments?.getString("channel")?.let { enc ->
             kotlin.runCatching {
                 val decoded = URLDecoder.decode(enc, "UTF-8")
@@ -120,6 +132,7 @@ fun AIChatNavHost(
         BottomTab.Create.route -> "Create Persona"
         editPersonaPattern -> "Edit Persona"
         messagesPattern -> messageChannelName ?: "Chat"
+        personaDetailPattern -> personaDetailName ?: "Persona"
         else -> "Echo Persona"
     }
 
@@ -267,12 +280,12 @@ fun AIChatNavHost(
 					}
 				}
 
-				composable(
-					"messages/{index}/{channel}",
-					arguments = listOf(
-						navArgument("index") { type = NavType.StringType },
-						navArgument("channel") { type = NavType.StringType }
-					)
+                composable(
+                    "messages/{index}/{channel}",
+                    arguments = listOf(
+                        navArgument("index") { type = NavType.StringType },
+                        navArgument("channel") { type = NavType.StringType }
+                    )
                 ) { backStackEntry ->
                     val index = backStackEntry.arguments?.getInt("index") ?: 0
                     val encodedChannel = backStackEntry.arguments?.getString("channel") ?: ""
@@ -286,6 +299,23 @@ fun AIChatNavHost(
                         onBackClick = { navController.popBackStack() },
                         openSettingsSignal = openMessageSettings,
                         onConsumeOpenSettings = { openMessageSettings = false }
+                    )
+                }
+
+                composable(
+                    route = personaDetailPattern,
+                    arguments = listOf(
+                        navArgument("channel") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val encodedChannel = backStackEntry.arguments?.getString("channel") ?: ""
+                    val decoded = URLDecoder.decode(encodedChannel, "UTF-8")
+                    val channel = Json.decodeFromString(Channel.serializer(), decoded)
+                    val vm: com.echopersona.persona.PersonaViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                    com.echopersona.persona.PersonaDetailScreen(
+                        baseUrl = vm.firebaseBaseUrl,
+                        channel = channel,
+                        navigator = composeNavigator
                     )
                 }
 

@@ -53,7 +53,7 @@
 -dontwarn coil3.**
 
 # Keep our app and libraries to avoid aggressive obfuscation issues in release
--keep class com.echopersona.** { *; }
+-keep class com.tinytalk.world.** { *; }
 -keep class com.sa.network.chat.** { *; }
 -keep class com.sa.chat.** { *; }
 -keep class dagger.hilt.** { *; }

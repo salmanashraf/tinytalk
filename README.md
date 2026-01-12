@@ -1,4 +1,4 @@
-# EchoPersona (persona-ai-chat)
+# TinyTalk (persona-ai-chat)
 
 A Kotlin + Jetpack Compose Android app for chatting with persona-based characters. Uses Firebase for auth, Realtime Database, Remote Config, Analytics, Crashlytics, Storage, and Firebase AI (Gemini backend).
 

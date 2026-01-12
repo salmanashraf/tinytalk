@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-  namespace = "com.echopersona.chat.core.model"
+  namespace = "com.tinytalk.world.core.model"
   defaultConfig {
     consumerProguardFiles("proguard-rules.pro")
   }

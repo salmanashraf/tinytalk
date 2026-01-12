@@ -60,6 +60,43 @@
           }
         },
         {
+          "client_id": "835743442188-t1i82ks2aj5d0eitgmdrltdg0ljne91p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.echopersona.chat",
+            "certificate_hash": "d6dc42ffbb8733b5e67e89fa5d6fe490f3b8ceb3"
+          }
+        },
+        {
+          "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4PNePGQocHS5EuFE3KgtwQR_ZHl0VmSA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:835743442188:android:101c981375e6c22c865529",
+        "android_client_info": {
+          "package_name": "com.tinytalk.world"
+        }
+      },
+      "oauth_client": [
+        {
           "client_id": "835743442188-c76q8fvnd4clk2qi995gb70lkgk60g09.apps.googleusercontent.com",
           "client_type": 3
         }

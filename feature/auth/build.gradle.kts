@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-	namespace = "com.echopersona.auth"
+	namespace = "com.tinytalk.world.auth"
 }
 
 dependencies {

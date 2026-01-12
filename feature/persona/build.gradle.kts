@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.echopersona.persona"
+    namespace = "com.tinytalk.world.persona"
 
     buildFeatures {
         buildConfig = true

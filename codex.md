@@ -1,12 +1,12 @@
-# Codex Reference — EchoPersona (persona-ai-chat)
+# Codex Reference — TinyTalk (kids-only)
 
 This doc captures what I know about the project and the changes I’m prepared to make next. I’ll keep this up to date as we work.
 
 ## Overview
 - Android app built with Kotlin + Jetpack Compose.
-- Multi-module structure: `app`, `core/*` (data, network, model, designsystem, navigation), and `feature/*` (persona, channels, messages, auth).
+- Multi-module structure: `app`, `core/*` (data, network, model, designsystem, navigation), and `feature/*` (kids).
 - Firebase used for Auth (anonymous supported), Realtime Database (channels/messages), Remote Config (limits, toggles, image base URL), Analytics, Crashlytics, Storage (images), and Firebase AI (Google Gemini backend).
-- Ads via AdMob, behind Remote Config/flags.
+- Ads removed.
 
 ## Tech Stack
 - Kotlin, Jetpack Compose, Hilt, Coroutines/Flow
@@ -15,24 +15,17 @@ This doc captures what I know about the project and the changes I’m prepared t
 - OkHttp (logging), Sandwich, Landscapist (image loading)
 
 ## Modules
-- app: Compose UI shell, navigation host, ads gating, splash/login routes; applies `google-services` plugin only if `google-services.json` exists.
+- app: Compose UI shell, kids talk route, splash/login routes; applies `google-services` plugin only if `google-services.json` exists.
 - core:model: Data models (Channel, Message, Persona, GeminiModel, etc.).
 - core:data: Repository layer, Firebase wiring, RemoteConfig manager, auth utilities.
 - core:network: DI for `DatabaseReference` (uses `REALTIME_DATABASE_URL`), `Json` config.
-- core:designsystem: Theme + reusable UI + Ads composables.
+- core:designsystem: Theme + reusable UI.
 - core:navigation: Navigation abstraction wrappers.
-- feature:persona: Persona gallery, create persona flow, loads `assets/persona_gallery.json`.
-- feature:channels: List of user channels; starts messages.
-- feature:messages: Chat UI + ViewModel; uses Firebase AI model `gemini-2.5-flash` with a persona-aware system prompt.
-- feature:auth: Login/settings/profile/terms UIs, anonymous auth utilities.
+- feature:kids: Kids voice-first talk experience (STT/TTS + policy + curated content).
 
 ## Key Flows
-- Persona Gallery → select persona → navigates to `messages/{index}/{channel}` with channel JSON URI-encoded.
-- Messages uses `MessagesViewModel` to:
-  - throttle anonymous chats via `ChatLimitManager` and Remote Config limits.
-  - persist messages in Realtime DB at `messages/{uid}/{channelId}/{messageId}`.
-  - generate AI replies with Firebase AI (Google Gemini backend) using `PersonaPromptBuilder`.
-- Channels are stored/read at `channels/{uid}/{channelId}`. Last-used timestamps updated on open.
+- Kids Talk → STT → policy/curated KB → Gemini fallback → TTS.
+- Messages are stored in Realtime DB at `messages/{uid}/kids_default/{messageId}`.
 
 ## Configuration & Secrets
 - `secrets.properties` (local, untracked) with defaults in `secrets.defaults.properties`:
@@ -48,13 +41,11 @@ This doc captures what I know about the project and the changes I’m prepared t
 - Baseline profiles module present (`:baselineprofile`); used for startup perf.
 
 ## Notable Code Pointers
-- Navigation host: `app/src/main/java/com/echopersona/chat/navigation/AIChatNavHost.kt`
-- Persona prompt: `feature/messages/.../PersonaPromptBuilder.kt`
-- Messages VM (Gemini + persistence): `feature/messages/.../MessagesViewModel.kt`
-- Channels Repo: `core/data/.../ChannelsRepositoryImpl.kt`
+- Navigation host: `app/src/main/java/com/tinytalk/world/navigation/AIChatNavHost.kt`
+- Kids talk UI: `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/ui/KidsTalkScreen.kt`
+- Kids engine: `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/engine/KidsConversationEngine.kt`
 - Messages Repo: `core/data/.../MessagesRepositoryImpl.kt`
 - Remote Config manager: `core/data/.../RemoteConfigManager.kt`
-- Persona gallery asset: `feature/persona/src/main/assets/persona_gallery.json`
 
 ## Assumptions
 - Firebase project is configured for: Auth (Anonymous), Realtime Database, Remote Config, Analytics, Crashlytics, Storage, and Firebase AI access to `gemini-2.5-flash`.
@@ -62,30 +53,124 @@ This doc captures what I know about the project and the changes I’m prepared t
 - Images are stored in Firebase Storage, referenced by raw storage paths; final URL is constructed at display time using `image_base_url` Remote Config if needed.
 
 ## Known Gaps / Observations
-- File name typo: `feature/persona/.../DownlaodImages.kt` should be `DownloadImages.kt` (refactor safe but requires updating imports).
 - Anonymous chat limits exist; login prompt flow is present but may need UX polishing.
 - `google-services.json` is optional at build but required at runtime for most Firebase features.
-- Ads are integrated; ensure `enable_ads` and `ADS_ENABLED` are consistent between Remote Config and secrets when testing.
 
 ## Proposed Change Backlog (when you say go)
 - DX/Docs
   - Add a minimal “Getting Started” in README (Firebase setup, secrets, how to build/run).
   - Document Remote Config keys and expected values per environment.
 - Code Quality
-  - Rename `DownlaodImages.kt` → `DownloadImages.kt` and update references.
-  - Unit tests for `PersonaPromptBuilder` and `MessagesViewModel` prompt boundaries.
   - Guard rails around null Firebase user in more entry points (some already handled).
 - Features/UX
   - Enforce daily message cap using `RemoteConfigManager.getDailyMessageLimit()` with per-day reset; surface clear UX on limit reached.
-  - Add “Create Persona” tab (logged-in only): free users can create up to 5 persona cards; paid subscribers can exceed the cap. Persist created personas to cloud DB for cross-device sync.
-    - Storage schema proposal: `user_personas/{uid}/{personaId}` with fields aligning to `Channel`/`Persona` model; hydrate into gallery and channels.
-    - Gating: check subscription status; otherwise enforce free cap client-side and optionally server rules.
-  - Improve login gating banner/CTA when anonymous limits are reached.
-  - Optional: local cache for channels/messages for faster cold start.
-  - Optional: in-app persona creator persistence through repository (currently a stub).
 - Ops/Perf
   - CI checks (lint, assemble) and basic unit tests.
   - Validate baseline profiles generation and integration in release builds.
+
+## TinyTalk — Kids Voice Buddy (in progress)
+Goal: introduce a voice-first kids experience (Islamic, ages 2–10) as the only in-app experience.
+
+### Architecture plan (new feature module)
+- `feature/kids` module
+  - UI: `KidsTalkScreen`, `KidsSettingsScreen`, `KidsDuaCard`
+  - VM: `KidsTalkViewModel`, `KidsSettingsViewModel`
+  - Engine: `KidsConversationEngine` (policy → curated KB → Gemini fallback)
+  - Policy: `KidsIslamicPolicy` (allowed/blocked topics, personal info rules)
+  - STT/TTS: `SpeechToText` + `AndroidSpeechRecognizerSTT`, `TextToSpeechEngine` + `AndroidTtsEngine`
+  - Content: `KidsContentRepository` reads assets `duas.json`, `stories_short.json`, `qa_basics.json`
+- Navigation:
+  - New routes: `kids_talk`, `kids_settings` in `AIChatNavHost`
+  - Kids-only navigation (no persona/chat routes)
+- Data:
+  - Persist messages under existing RTDB schema `messages/{uid}/kids_default`
+- Settings stored via DataStore/SharedPrefs in `core/data`
+
+### Stepwise plan (small, maintainable changes)
+1) Scan navigation/messages/data/ad gating touchpoints for reuse.
+2) Add `feature/kids` module and minimal APIs (no cross-module refactor).
+3) Add assets and `KidsContentRepository` with small curated lookup.
+4) Implement `KidsConversationEngine` (policy + prompt + Gemini fallback).
+5) Add STT/TTS pipeline + hold-to-talk UI state machine.
+6) Add parent gate + settings storage + basic tests.
+
+### Code quality cleanup to remove (safe, optional)
+- Remove legacy modules from the repo if no longer needed (`feature/persona`, `feature/channels`, `feature/messages`).
+
+2025-10-02 — Kids Voice Buddy MVP (WIP)
+- Added `feature/kids` module with STT/TTS interfaces, `KidsConversationEngine`, and curated assets.
+- New navigation tab + route: `kids_talk` in `AIChatNavHost`.
+- Kids talk UI uses hold-to-talk with basic state machine (idle/listening/transcribing/thinking/speaking/error).
+
+2025-10-02 — TinyTalk (kids-only) rename + ads removal + cleanup
+Step-by-step changes completed:
+1) App rename + package update
+  - Renamed app to TinyTalk and package to `com.tinytalk.world`.
+  - Updated namespaces/applicationId, package declarations/imports, and moved source paths:
+    - `app/src/main/java/com/tinytalk/world/*`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/*`
+    - `feature/channels/src/main/kotlin/com/tinytalk/world/channels/ChannelScreen.kt` (now unused)
+    - `feature/persona/src/main/java/com/tinytalk/world/persona/*` (now unused)
+    - `feature/auth/src/main/java/com/tinytalk/world/auth/*` (now unused)
+    - Updated tests under `app/src/androidTest/java/com/tinytalk/world/*` and similar for feature tests.
+  - Updated `settings.gradle.kts` and `app/src/main/res/values/strings.xml`.
+
+2) Kids-only navigation and feature wiring
+  - Replaced `AIChatNavHost` with a kids-only NavHost:
+    - `app/src/main/java/com/tinytalk/world/navigation/AIChatNavHost.kt`
+    - Single route `kids_talk` with `KidsTalkScreen`.
+  - Removed navigation dependencies from `MainActivity`:
+    - `app/src/main/java/com/tinytalk/world/MainActivity.kt`
+  - Removed module dependencies for persona/messages/channels/auth from `app/build.gradle.kts`.
+  - Reduced `settings.gradle.kts` to only include `:feature:kids`.
+
+3) Ads removed entirely
+  - Removed AdMob initialization from `AIChatApp`:
+    - `app/src/main/java/com/tinytalk/world/AIChatApp.kt`
+  - Removed AdMob manifest meta-data:
+    - `app/src/main/AndroidManifest.xml`
+  - Removed ad classes and ads UI wiring:
+    - `app/src/main/java/com/tinytalk/world/ads/AdDebug.kt` (deleted)
+    - `app/src/main/java/com/tinytalk/world/ads/InterstitialAdManager.kt` (deleted)
+    - `core/designsystem/src/main/kotlin/com/sa/network/chat/core/designsystem/ads/AdBanner.kt` (deleted)
+    - `core/designsystem/src/main/kotlin/com/sa/network/chat/core/designsystem/ads/InterstitialController.kt` (deleted)
+  - Removed AdMob dependency from `core/designsystem/build.gradle.kts`.
+
+4) Kids module (voice-first) + curated content
+  - Added assets:
+    - `feature/kids/src/main/assets/duas.json`
+    - `feature/kids/src/main/assets/stories_short.json`
+    - `feature/kids/src/main/assets/qa_basics.json`
+  - Added models and state:
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/model/KidsModels.kt`
+  - Added policy + prompt + engine:
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/policy/KidsIslamicPolicy.kt`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/engine/KidsPromptBuilder.kt`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/engine/KidsConversationEngine.kt`
+  - Added STT/TTS abstractions and Android impls:
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/stt/SpeechToText.kt`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/stt/AndroidSpeechRecognizerSTT.kt`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/tts/TextToSpeechEngine.kt`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/tts/AndroidTtsEngine.kt`
+  - Added content repository with JSON lookup:
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/data/KidsContentRepository.kt`
+  - Added DI bindings:
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/di/KidsModule.kt`
+  - Added view model and UI:
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/ui/KidsTalkViewModel.kt`
+    - `feature/kids/src/main/kotlin/com/tinytalk/world/feature/kids/ui/KidsTalkScreen.kt`
+  - Permissions:
+    - `app/src/main/AndroidManifest.xml` adds `RECORD_AUDIO`.
+
+5) Build fixes and dependencies
+  - Added Kotlin serialization plugin to kids module:
+    - `feature/kids/build.gradle.kts`
+  - Fixed TTS initialization recursion in `AndroidTtsEngine`.
+  - Added Material Components for theme resolution:
+    - `gradle/libs.versions.toml` (added `materialComponents` + `google-material`)
+    - `app/build.gradle.kts` (added `implementation(libs.google.material)`)
+  - Updated theme to Material3:
+    - `app/src/main/res/values/themes.xml`
 
 ## How I’ll Work
 - I’ll update this codex.md as I learn more or after changes.
@@ -138,14 +223,14 @@ If you want me to start with any item above, just say the word (e.g., “fix the
 
 - Navigation
   - Added a third bottom tab: `Create` (route: `create_persona`) with plus icon.
-  - File: `app/src/main/java/com/echopersona/chat/navigation/AIChatNavHost.kt`
+  - File: `app/src/main/java/com/tinytalk/world/navigation/AIChatNavHost.kt`
     - Extended `BottomTab` sealed class with `Create` and `Icons.Filled.Add`.
     - Included `Create` in `tabs` and `tabRoutes` only when a non-anonymous user is logged in.
     - Added route composable to show `CreatePersonaScreen` with an `onUpgradeClick` that navigates to `settings`.
     - Guarded route to redirect to `login` if somehow accessed while not logged in.
 
 - ViewModel (shim)
-  - File: `feature/persona/src/main/java/com/echopersona/persona/CreatePersonaViewModel.kt`
+  - File: `feature/persona/src/main/java/com/tinytalk/world/persona/CreatePersonaViewModel.kt`
   - Added a minimal `@HiltViewModel` to support `CreatePersonaScreen`:
     - `canCreate: StateFlow<Boolean?>` initialized to `true` via `checkCap()`.
     - `save(channel: Channel)` delegates to `ChannelsRepository.addChannel(channel)`.

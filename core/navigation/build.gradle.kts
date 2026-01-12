@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-  namespace = "com.echopersona.chat.core.navigation"
+  namespace = "com.tinytalk.world.core.navigation"
 }
 
 dependencies {

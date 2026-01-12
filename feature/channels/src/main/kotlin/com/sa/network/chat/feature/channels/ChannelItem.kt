@@ -21,7 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.google.firebase.Firebase
 import com.google.firebase.storage.storage
 import kotlinx.coroutines.tasks.await
-import com.echopersona.chat.core.designsystem.R
+import com.tinytalk.world.core.designsystem.R
 import com.sa.network.chat.core.designsystem.theme.AIChatTheme
 import com.sa.network.chat.core.model.Channel
 import com.sa.network.chat.core.network.BuildConfig

@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-  namespace = "com.echopersona.chat.feature.messages"
+  namespace = "com.tinytalk.world.feature.messages"
 
   buildFeatures {
     buildConfig = true

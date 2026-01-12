@@ -1,0 +1,20 @@
+[
+  {
+    "id": "qa_allah",
+    "question": "Who is Allah?",
+    "keywords": ["who is allah", "allah"],
+    "answer": "Allah is the One God who made everything and loves us."
+  },
+  {
+    "id": "qa_prayer_why",
+    "question": "Why do we pray?",
+    "keywords": ["why pray", "why do we pray", "prayer"],
+    "answer": "We pray to thank Allah, remember Him, and ask for help."
+  },
+  {
+    "id": "qa_manners",
+    "question": "How should I speak to others?",
+    "keywords": ["manners", "be kind", "please", "thank you"],
+    "answer": "Use kind words, say please and thank you, and listen with respect."
+  }
+]

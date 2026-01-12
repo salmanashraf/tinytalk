@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EchoPersona"
+rootProject.name = "TinyTalk"
 include(":app")
 include(":baselineprofile")
 include(":core:data")
@@ -30,7 +30,4 @@ include(":core:designsystem")
 include(":core:model")
 include(":core:navigation")
 include(":core:network")
-include(":feature:channels")
-include(":feature:messages")
-include(":feature:persona")
-include(":feature:auth")
+include(":feature:kids")

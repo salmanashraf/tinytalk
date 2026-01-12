@@ -1,0 +1,20 @@
+[
+  {
+    "id": "dua_sleep",
+    "title": "Before Sleep",
+    "keywords": ["sleep", "bed", "night"],
+    "arabic": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+    "transliteration": "Bismika Allahumma amutu wa ahya",
+    "meaning": "In Your name, O Allah, I die and I live.",
+    "response": "Before sleep, you can say: Bismika Allahumma amutu wa ahya. It means: In Your name, O Allah, I die and I live."
+  },
+  {
+    "id": "dua_wakeup",
+    "title": "Waking Up",
+    "keywords": ["wake", "waking", "morning"],
+    "arabic": "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا",
+    "transliteration": "Alhamdu lillahil-ladhi ahyana ba'da ma amatana",
+    "meaning": "All praise is for Allah who gave us life after causing us to die.",
+    "response": "When you wake up, you can say: Alhamdu lillahil-ladhi ahyana ba'da ma amatana. It means: All praise is for Allah who gave us life after causing us to die."
+  }
+]

@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-  namespace = "com.echopersona.chat.feature.channels"
+  namespace = "com.tinytalk.world.feature.channels"
   defaultConfig {
     consumerProguardFiles("proguard-rules.pro")
   }

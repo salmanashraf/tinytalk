@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-  namespace = "com.echopersona.chat.core.designsystem"
+  namespace = "com.tinytalk.world.core.designsystem"
   buildFeatures {
     buildConfig = true
   }
@@ -36,9 +36,6 @@ dependencies {
   // Read subscription state in UI (visibility)
   api(projects.core.data)
 
-
-  // Ads (AdMob)
-  api(libs.play.services.ads)
 
   // Firebase Analytics + Crashlytics
   api(platform(libs.firebase.bom))

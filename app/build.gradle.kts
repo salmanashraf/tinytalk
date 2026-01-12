@@ -9,15 +9,15 @@ plugins {
 }
 
 android {
-    namespace = "com.echopersona.chat"
+    namespace = "com.tinytalk.world"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.echopersona.chat"
+        applicationId = "com.tinytalk.world"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,24 +41,18 @@ android {
         buildConfig = true
     }
 
-    defaultConfig {
-        manifestPlaceholders["ADMOB_APP_ID"] = (providers.gradleProperty("ADMOB_APP_ID").orNull
-            ?: "ca-app-pub-3940256099942544~3347511713")
-    }
+    // No ad placeholders needed.
 }
 
 
 dependencies {
     // Cores
     implementation(projects.core.designsystem)
-    implementation(projects.core.navigation)
     implementation(projects.core.data)
 
     // Features
-    implementation(projects.feature.channels)
-    implementation(projects.feature.messages)
-    implementation(projects.feature.persona)
-    implementation(projects.feature.auth)
+    // No chat/persona modules in kids-only app.
+    implementation(projects.feature.kids)
 
     // Compose
     implementation(libs.androidx.activity.compose)
@@ -71,6 +65,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewModelCompose)
     implementation(libs.androidx.compose.material)
+    implementation(libs.google.material)
 
     // Compose Image Loading
     implementation(libs.landscapist.glide)
